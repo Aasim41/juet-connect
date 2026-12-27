@@ -193,11 +193,11 @@ export function EventDetailPage() {
   return (
     <div className="space-y-5">
       <Link
-        to="/events"
-        className="inline-flex min-h-12 items-center gap-1.5 text-base font-semibold text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+        to={isArchived ? '/archive' : '/events'}
+        className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
       >
-        <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-        Back to events
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        {isArchived ? 'Back to archive' : 'Back to events'}
       </Link>
 
       {/* Poster header (cinematic 35mm film-strip marquee for Cine Sanskriti) */}
@@ -212,18 +212,18 @@ export function EventDetailPage() {
             }}
           >
             {isCinema ? <div className="world-cinema-strip" aria-hidden="true" /> : null}
-            {event.bannerUrl ? (
+            {event.bannerUrl || isCinema ? (
               <img
-                src={event.bannerUrl}
-                alt={`${event.title} banner`}
-                className="absolute inset-0 h-full w-full object-cover"
+                src={event.bannerUrl || '/themes/cine-sanskriti-cinema.webp'}
+                alt={`${event.title} artwork`}
+                className="absolute inset-0 h-full w-full object-cover object-center"
               />
             ) : null}
             <div
-              className={`relative p-4 sm:p-5 ${isCinema && !event.bannerUrl ? 'world-cinema-surface' : ''}`}
+              className="relative p-4 sm:p-5"
               style={
-                event.bannerUrl
-                  ? { background: 'linear-gradient(180deg, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0.55) 55%, rgba(0,0,0,0.86) 100%)' }
+                event.bannerUrl || isCinema
+                  ? { background: 'linear-gradient(180deg, rgba(24,12,4,0.2) 0%, rgba(24,12,4,0.62) 55%, rgba(18,8,2,0.92) 100%)' }
                   : undefined
               }
             >

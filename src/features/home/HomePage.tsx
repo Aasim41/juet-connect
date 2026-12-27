@@ -85,20 +85,29 @@ export function HomePage() {
         <Link
           data-anim="hero"
           to={`/fests/${featuredEdition.festSlug}/${featuredEdition.year}`}
-          className={`card-interactive relative block overflow-hidden rounded-2xl border shadow-sm ${
-            featuredEdition.festSlug === 'dequinox' && featuredEdition.year === 2027
-              ? 'world-velvet-surface'
-              : featuredEdition.festSlug === 'tachyon' && featuredEdition.year === 2027
-                ? 'world-blueprint-surface'
-                : ''
-          }`}
+          className="card-interactive relative block overflow-hidden rounded-2xl border shadow-sm"
           style={{
             backgroundColor: featuredEdition.theme.primary,
             borderColor: featuredEdition.theme.accent,
             color: themeCheck.primaryText,
           }}
         >
-          <div className="relative p-4 sm:p-5">
+          <img
+            src={
+              featuredEdition.festSlug === 'dequinox' && featuredEdition.year === 2027
+                ? '/themes/dequinox-2027-velvet.webp'
+                : '/themes/tachyon-2027-blueprint.webp'
+            }
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover object-center"
+          />
+          <div
+            className="relative p-4 sm:p-5"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(25,6,11,0.28) 0%, rgba(25,6,11,0.66) 56%, rgba(20,5,9,0.94) 100%)',
+            }}
+          >
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span

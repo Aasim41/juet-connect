@@ -95,10 +95,7 @@ export function EventsPage() {
                           className="absolute inset-0 h-full w-full object-cover object-center"
                         />
                       ) : null}
-                      <div
-                        className="relative p-4 sm:p-5"
-                        style={surfaceClass ? undefined : { background: world.heroOverlay }}
-                      >
+                      <div className="relative p-4 sm:p-5" style={{ background: world.heroOverlay }}>
                         <div className="flex items-start justify-between gap-2.5">
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-1.5">
@@ -176,18 +173,21 @@ export function EventsPage() {
                       }}
                     >
                       {isCinema ? <div className="world-cinema-strip" aria-hidden="true" /> : null}
-                      {ev.bannerUrl ? (
+                      {ev.bannerUrl || isCinema ? (
                         <img
-                          src={ev.bannerUrl}
+                          src={ev.bannerUrl || '/themes/cine-sanskriti-cinema.webp'}
                           alt=""
                           className="absolute inset-0 h-full w-full object-cover object-center"
                         />
                       ) : null}
                       <div
-                        className={`relative p-4 sm:p-5 ${!ev.bannerUrl ? 'world-cinema-surface' : ''}`}
+                        className={`relative p-4 sm:p-5 ${!ev.bannerUrl && !isCinema ? 'world-cinema-surface' : ''}`}
                         style={
-                          ev.bannerUrl
-                            ? { background: 'linear-gradient(160deg, rgba(38,24,10,0.62) 0%, rgba(38,24,10,0.9) 100%)' }
+                          ev.bannerUrl || isCinema
+                            ? {
+                                background:
+                                  'linear-gradient(180deg, rgba(24,12,4,0.28) 0%, rgba(28,14,5,0.68) 56%, rgba(20,10,3,0.92) 100%)',
+                              }
                             : undefined
                         }
                       >

@@ -236,6 +236,93 @@
   animation: candleBreath 4.6s ease-in-out infinite;
 }
 
+/* ---------------------------------------------------------------------------
+ * Full-page Viewport World Backgrounds (Entire screen, bg, header & bottom nav)
+ * --------------------------------------------------------------------------- */
+.page-world-halloween {
+  background-color: #0f0b0d;
+  background-image:
+    radial-gradient(ellipse at 50% 0%, rgba(224, 132, 44, 0.14) 0%, transparent 55%),
+    radial-gradient(rgba(224, 132, 44, 0.05) 1px, transparent 1px),
+    linear-gradient(180deg, #160f12 0%, #0d090b 60%, #120c0e 100%);
+  background-size: 100% 100%, 26px 26px, 100% 100%;
+}
+
+.page-world-blueprint {
+  background-color: #0e0d0c;
+  background-image:
+    linear-gradient(rgba(217, 147, 56, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(217, 147, 56, 0.07) 1px, transparent 1px),
+    linear-gradient(rgba(217, 147, 56, 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(217, 147, 56, 0.14) 1px, transparent 1px),
+    linear-gradient(180deg, #191512 0%, #0d0c0b 100%);
+  background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px, 100% 100%;
+}
+
+.page-world-comic {
+  background-color: #190708;
+  background-image:
+    radial-gradient(rgba(244, 196, 28, 0.11) 1.25px, transparent 1.4px),
+    radial-gradient(rgba(142, 22, 29, 0.45) 0%, transparent 65%),
+    linear-gradient(180deg, #3a0d11 0%, #190708 55%, #120506 100%);
+  background-size: 18px 18px, 100% 60%, 100% 100%;
+}
+
+.page-world-velvet {
+  background-color: #19060b;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(224, 177, 75, 0.04) 0px,
+      rgba(224, 177, 75, 0.04) 1.5px,
+      rgba(0, 0, 0, 0.18) 1.5px,
+      rgba(0, 0, 0, 0.18) 14px,
+      transparent 14px,
+      transparent 28px
+    ),
+    radial-gradient(ellipse at 50% 0%, rgba(224, 177, 75, 0.16) 0%, transparent 55%),
+    linear-gradient(180deg, #380d17 0%, #19060b 65%, #120408 100%);
+  background-size: 100% 100%, 100% 100%, 100% 100%;
+}
+
+.page-world-cinema {
+  background-color: #180c04;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(232, 189, 102, 0.03) 0px, rgba(232, 189, 102, 0.03) 1px, transparent 1px, transparent 4px),
+    radial-gradient(ellipse at 50% 0%, rgba(232, 189, 102, 0.16) 0%, transparent 52%),
+    linear-gradient(180deg, #3d2109 0%, #180c04 60%, #120802 100%);
+  background-size: 100% 100%, 100% 100%, 100% 100%;
+}
+
+/* Match inner detail cards & muted text inside the full-page 35mm Cinema world */
+.page-world-cinema main .card-editorial {
+  background-color: rgba(42, 22, 8, 0.92);
+  border-color: rgba(232, 189, 102, 0.38);
+  color: #f8f0df;
+}
+
+.page-world-cinema main a:not([class*="bg-"]),
+.page-world-cinema main .text-slate-700,
+.page-world-cinema main .text-slate-600 {
+  color: #e8d5b3;
+}
+
+.page-world-cinema main .text-slate-500,
+.page-world-cinema main .text-slate-400 {
+  color: #d6ba84;
+}
+
+.page-world-cinema main .text-slate-900,
+.page-world-cinema main .text-slate-800 {
+  color: #f8f0df;
+}
+
+.page-world-cinema main button.bg-blue-700,
+.page-world-cinema main a.bg-blue-700 {
+  background-color: #e8bd66;
+  color: #241608;
+}
+
 /* Clean shimmer skeleton for Suspense route transitions */
 @keyframes editorialShimmer {
   0% {

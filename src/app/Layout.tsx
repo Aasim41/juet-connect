@@ -5,6 +5,7 @@ import { useApp } from './store';
 import { AppLogo } from '../components/EntityLogo';
 import { Button } from '../components/ui/Primitives';
 import { useToastMotion } from '../lib/animations';
+import { resolveActivePageWorld } from '../lib/pageTheme';
 
 interface NavItem {
   to: string;
@@ -27,12 +28,20 @@ export function Layout() {
   const location = useLocation();
   const toastRef = useRef<HTMLDivElement | null>(null);
   const toastVisible = Boolean(toast && !notificationPromptOpen);
+  const activeWorld = resolveActivePageWorld(location.pathname);
   useToastMotion(toastRef, toastVisible);
 
   // Scroll to top smoothly when navigating between routes
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [location.pathname]);
+
+  // Keep mobile status bar / browser theme-color synced with the active themed world
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) return;
+    meta.setAttribute('content', activeWorld ? activeWorld.pageBg : darkMode ? '#141311' : '#1b4d3e');
+  }, [activeWorld, darkMode]);
 
   const navItems: NavItem[] = [
     { to: '/', label: 'Home', icon: Home, end: true },
@@ -48,9 +57,25 @@ export function Layout() {
   const hideBottomBar = location.pathname === '/onboarding';
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      {/* Minimal mobile-first top bar (brand + theme + inbox) */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
+    <div
+      className={`min-h-screen overflow-x-hidden transition-colors duration-300 ${
+        activeWorld
+          ? activeWorld.pageClass
+          : 'bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100'
+      }`}
+      style={activeWorld ? { color: activeWorld.textPrimary } : undefined}
+    >
+      {/* Minimal mobile-first top bar (transforms smoothly inside themed fest/event worlds) */}
+      <header
+        className={`sticky top-0 z-30 border-b backdrop-blur transition-colors duration-300 ${
+          activeWorld ? '' : 'border-slate-200 bg-white/95 dark:border-slate-800 dark:bg-slate-900/95'
+        }`}
+        style={
+          activeWorld
+            ? { backgroundColor: activeWorld.chromeBg, borderColor: activeWorld.chromeBorder }
+            : undefined
+        }
+      >
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-2 px-3 sm:px-4">
           <Link to="/" className="flex min-h-10 items-center gap-2">
             <AppLogo size={32} />
@@ -58,7 +83,12 @@ export function Layout() {
               <span className="font-editorial block text-base font-bold leading-none tracking-tight sm:text-lg">
                 JUET Connect
               </span>
-              <span className="font-ui mt-0.5 block text-[10px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <span
+                className={`font-ui mt-0.5 block text-[10px] font-medium uppercase tracking-wider ${
+                  activeWorld ? '' : 'text-slate-500 dark:text-slate-400'
+                }`}
+                style={activeWorld ? { color: activeWorld.textMuted } : undefined}
+              >
                 Unofficial • Student-built
               </span>
             </span>
@@ -69,7 +99,12 @@ export function Layout() {
               type="button"
               onClick={toggleDarkMode}
               aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+              className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ${
+                activeWorld
+                  ? 'hover:bg-white/10'
+                  : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
+              }`}
+              style={activeWorld ? { color: activeWorld.accent } : undefined}
             >
               {darkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
             </button>
@@ -77,7 +112,12 @@ export function Layout() {
             <Link
               to="/notifications"
               aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+              className={`relative inline-flex h-10 w-10 items-center justify-center rounded-xl ${
+                activeWorld
+                  ? 'hover:bg-white/10'
+                  : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
+              }`}
+              style={activeWorld ? { color: activeWorld.textPrimary } : undefined}
             >
               <Bell className="h-5 w-5" aria-hidden="true" />
               {unreadCount > 0 ? (
@@ -96,7 +136,16 @@ export function Layout() {
       </main>
 
       {/* Footer */}
-      <footer className={`mx-auto max-w-3xl border-t border-slate-200 px-3 py-5 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400 sm:px-4 ${hideBottomBar ? 'pb-8' : 'pb-20'}`}>
+      <footer
+        className={`mx-auto max-w-3xl border-t px-3 py-5 text-xs sm:px-4 ${hideBottomBar ? 'pb-8' : 'pb-20'} ${
+          activeWorld ? '' : 'border-slate-200 text-slate-500 dark:border-slate-800 dark:text-slate-400'
+        }`}
+        style={
+          activeWorld
+            ? { borderColor: activeWorld.chromeBorder, color: activeWorld.textMuted }
+            : undefined
+        }
+      >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Compass className="h-4 w-4" aria-hidden="true" />
@@ -116,11 +165,18 @@ export function Layout() {
         </div>
       </footer>
 
-      {/* Unified bottom navigation bar (mobile-first across all viewport sizes) */}
+      {/* Unified bottom navigation bar (transforms smoothly inside themed worlds) */}
       {!hideBottomBar ? (
         <nav
           aria-label="Main navigation"
-          className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/98 backdrop-blur dark:border-slate-800 dark:bg-slate-900/98"
+          className={`safe-bottom fixed inset-x-0 bottom-0 z-30 border-t backdrop-blur transition-colors duration-300 ${
+            activeWorld ? '' : 'border-slate-200 bg-white/98 dark:border-slate-800 dark:bg-slate-900/98'
+          }`}
+          style={
+            activeWorld
+              ? { backgroundColor: activeWorld.chromeBg, borderColor: activeWorld.chromeBorder }
+              : undefined
+          }
         >
           <div
             className={`mx-auto grid max-w-3xl ${
@@ -136,10 +192,17 @@ export function Layout() {
                   end={item.end}
                   className={({ isActive }) =>
                     `font-ui relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-semibold tracking-tight transition-colors active:scale-95 sm:text-xs ${
-                      isActive
-                        ? 'text-blue-700 dark:text-blue-300'
-                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
+                      activeWorld
+                        ? ''
+                        : isActive
+                          ? 'text-blue-700 dark:text-blue-300'
+                          : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
                     }`
+                  }
+                  style={({ isActive }) =>
+                    activeWorld
+                      ? { color: isActive ? activeWorld.accent : activeWorld.textMuted }
+                      : undefined
                   }
                 >
                   {({ isActive }) => (
@@ -147,7 +210,10 @@ export function Layout() {
                       {isActive ? (
                         <span
                           aria-hidden="true"
-                          className="absolute top-0 h-0.5 w-10 rounded-full bg-blue-700 dark:bg-blue-400"
+                          className={`absolute top-0 h-0.5 w-10 rounded-full ${
+                            activeWorld ? '' : 'bg-blue-700 dark:bg-blue-400'
+                          }`}
+                          style={activeWorld ? { backgroundColor: activeWorld.accent } : undefined}
                         />
                       ) : null}
                       <Icon className="h-5 w-5" aria-hidden="true" />

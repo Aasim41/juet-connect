@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <radialGradient id="burst" cx="56%" cy="44%" r="65%">
+      <stop offset="0%" stop-color="#f4c41c" stop-opacity="0.45"/>
+      <stop offset="38%" stop-color="#b82026" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#35090c" stop-opacity="1"/>
+    </radialGradient>
+    <pattern id="halftone" width="16" height="16" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="4" r="1.8" fill="#140808" fill-opacity="0.28"/>
+      <circle cx="12" cy="12" r="1.5" fill="#f4c41c" fill-opacity="0.16"/>
+    </pattern>
+    <pattern id="halftoneLight" width="12" height="12" patternUnits="userSpaceOnUse">
+      <circle cx="6" cy="6" r="1.35" fill="#f4c41c" fill-opacity="0.25"/>
+    </pattern>
+  </defs>
+
+  <!-- Crimson burst backdrop -->
+  <rect width="1280" height="720" fill="url(#burst)"/>
+
+  <!-- Action sunburst speed rays -->
+  <g fill="#f4c41c" fill-opacity="0.13">
+    <polygon points="720,320 0,0 180,0"/>
+    <polygon points="720,320 340,0 520,0"/>
+    <polygon points="720,320 680,0 850,0"/>
+    <polygon points="720,320 1010,0 1280,60"/>
+    <polygon points="720,320 1280,210 1280,360"/>
+    <polygon points="720,320 1280,500 1160,720"/>
+    <polygon points="720,320 880,720 690,720"/>
+    <polygon points="720,320 460,720 260,720"/>
+    <polygon points="720,320 0,580 0,410"/>
+    <polygon points="720,320 0,250 0,120"/>
+  </g>
+
+  <rect width="1280" height="720" fill="url(#halftone)"/>
+
+  <!-- Angled comic panel gutters -->
+  <g stroke="#f5eee2" stroke-width="6" fill="none" opacity="0.22">
+    <line x1="290" y1="0" x2="120" y2="720"/>
+    <line x1="940" y1="0" x2="770" y2="720"/>
+    <line x1="0" y1="490" x2="1280" y2="330"/>
+  </g>
+
+  <!-- Back-left comic skyline silhouette -->
+  <g fill="#1b0709" opacity="0.7">
+    <rect x="0" y="450" width="90" height="270"/>
+    <rect x="85" y="380" width="68" height="340"/>
+    <rect x="148" y="420" width="84" height="300"/>
+    <polygon points="228,720 228,340 278,310 318,340 318,720"/>
+    <rect x="315" y="470" width="76" height="250"/>
+    <rect x="980" y="410" width="82" height="310"/>
+    <rect x="1055" y="330" width="96" height="390"/>
+    <rect x="1146" y="400" width="134" height="320"/>
+  </g>
+
+  <!-- Character 1 (Right): Mystic Guardian with golden geometric rings -->
+  <g transform="translate(880, 120)">
+    <circle cx="140" cy="180" r="145" fill="none" stroke="#f4c41c" stroke-width="3.5" opacity="0.65"/>
+    <circle cx="140" cy="180" r="120" fill="none" stroke="#f4c41c" stroke-width="2" stroke-dasharray="14 8" opacity="0.55"/>
+    <polygon points="140,42 260,250 20,250" fill="none" stroke="#f4c41c" stroke-width="2.2" opacity="0.45"/>
+    <polygon points="140,318 20,110 260,110" fill="none" stroke="#f4c41c" stroke-width="2.2" opacity="0.45"/>
+    <!-- Sweeping cape silhouette -->
+    <path d="M128,155 C60,210 15,320 4,560 L278,560 C272,330 230,220 156,155 Z" fill="#140708" stroke="#f5eee2" stroke-width="4"/>
+    <!-- High collar -->
+    <path d="M98,175 L86,108 L128,136 L156,136 L198,108 L184,175 Z" fill="#6d1016" stroke="#f4c41c" stroke-width="3"/>
+    <!-- Head & shoulders -->
+    <circle cx="142" cy="112" r="30" fill="#140708" stroke="#f5eee2" stroke-width="3"/>
+    <path d="M124,104 L160,104" stroke="#f4c41c" stroke-width="4" stroke-linecap="round"/>
+    <!-- Golden chest medallion -->
+    <circle cx="142" cy="212" r="14" fill="#f4c41c" stroke="#140808" stroke-width="3"/>
+    <!-- Raised hands casting ring -->
+    <circle cx="72" cy="260" r="38" fill="none" stroke="#f4c41c" stroke-width="3.5" opacity="0.85"/>
+    <circle cx="72" cy="260" r="24" fill="none" stroke="#f5eee2" stroke-width="2" opacity="0.65"/>
+  </g>
+
+  <!-- Character 2 (Left): Leaping Acrobat silhouette with dynamic web-like tension lines -->
+  <g transform="translate(80, 90)">
+    <line x1="20" y1="0" x2="210" y2="230" stroke="#f5eee2" stroke-width="3" opacity="0.6"/>
+    <!-- Dynamic crouched hero pose -->
+    <path d="M210,230 C165,248 128,285 110,340 L84,415 L146,435 L168,362 L212,402 L245,515 L292,500 L262,370 L282,315 L335,280 L300,248 L248,266 Z" fill="#140708" stroke="#f5eee2" stroke-width="4.5" stroke-linejoin="round"/>
+    <circle cx="242" cy="228" r="26" fill="#140708" stroke="#f5eee2" stroke-width="4"/>
+    <!-- Expressive angular hero eyes -->
+    <polygon points="228,223 242,229 230,233" fill="#f5eee2"/>
+    <polygon points="256,223 244,229 254,233" fill="#f5eee2"/>
+    <!-- Dynamic speed arc -->
+    <path d="M70,380 C45,270 105,155 215,120" fill="none" stroke="#f4c41c" stroke-width="4" stroke-dasharray="16 10" opacity="0.7"/>
+  </g>
+
+  <!-- Character 3 (Center Foreground): Armored Flying Guardian -->
+  <g transform="translate(460, 75)">
+    <!-- Back glow ring -->
+    <circle cx="195" cy="255" r="175" fill="url(#halftoneLight)"/>
+    <circle cx="195" cy="255" r="165" fill="none" stroke="#f4c41c" stroke-width="3" opacity="0.5"/>
+    <!-- Broad armored silhouette -->
+    <path d="M108,210 L58,295 L18,455 L86,472 L120,350 L132,625 L258,625 L270,350 L304,472 L372,455 L332,295 L282,210 L232,182 L158,182 Z" fill="#140708" stroke="#f5eee2" stroke-width="5" stroke-linejoin="round"/>
+    <!-- Crimson armor trim -->
+    <path d="M126,220 L165,285 L225,285 L264,220 L232,192 L158,192 Z" fill="#8e161d" stroke="#f4c41c" stroke-width="3"/>
+    <!-- Glowing geometric chest core -->
+    <polygon points="195,248 222,296 168,296" fill="#f4c41c" stroke="#f5eee2" stroke-width="3"/>
+    <polygon points="195,260 211,289 179,289" fill="#fff7da"/>
+    <!-- Helmet -->
+    <path d="M160,122 C160,88 230,88 230,122 L226,174 L195,186 L164,174 Z" fill="#8e161d" stroke="#f4c41c" stroke-width="3.5"/>
+    <!-- Visor eyes -->
+    <polygon points="170,136 190,142 172,148" fill="#f4c41c"/>
+    <polygon points="220,136 200,142 218,148" fill="#f4c41c"/>
+    <!-- Palm repulsor highlights -->
+    <circle cx="52" cy="462" r="14" fill="#f4c41c"/>
+    <circle cx="338" cy="462" r="14" fill="#f4c41c"/>
+  </g>
+
+  <!-- Crisp bottom fade so foreground text always reads effortlessly -->
+  <rect y="480" width="1280" height="240" fill="#190708" fill-opacity="0.52"/>
+</svg>

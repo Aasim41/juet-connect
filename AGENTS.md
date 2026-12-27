@@ -20,5 +20,10 @@ Read `PRD.md` (what) and `TRD.md` (how) before planning any task.
 - Change the database only through new migration files.
 - Never run destructive commands against the hosted database without asking.
 
+## Themes & visuals
+- Zero emojis, zero neon, zero glowing orbs, zero dark blue colors anywhere.
+- Every dedicated fest or flagship event theme must include bespoke themed character artwork (`public/themes/*.webp`) and convert the **entire page** (background, sticky header, footer, bottom navbar, and status-bar `theme-color`) into that theme via `src/lib/pageTheme.ts`.
+- Keep all logos sharply visible on contrast-matched surfaces; use mobile-first compact sizing with a single bottom navbar across all viewports.
+
 ## Done means
 Type check, lint and tests pass, and the feature was tried in the browser.

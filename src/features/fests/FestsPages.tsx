@@ -43,75 +43,78 @@ export function getFestWorldPalette(festSlug: string, year: number, primary: str
   const check = evaluateFestTheme({ primary, accent });
   if (festSlug === 'tachyon' && year === 2027) {
     return {
-      surfaceBg: '#121110',
-      cardBg: '#1a1816',
-      cardBorder: '#3c3329',
+      surfaceBg: 'transparent',
+      cardBg: 'rgba(26, 24, 22, 0.9)',
+      cardBorder: '#473c2f',
       textPrimary: '#f5efe5',
       textMuted: '#c8bfb2',
-      pillIdleBg: '#1f1c19',
+      pillIdleBg: 'rgba(31, 28, 25, 0.92)',
       pillIdleText: '#f0e8da',
       pillIdleBorder: '#473c2f',
       accent: '#d99338',
       accentText: '#140f0a',
+      heroImage: '/themes/tachyon-2027-blueprint.webp',
       heroOverlay:
-        'linear-gradient(rgba(217,147,56,0.09) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, rgba(217,147,56,0.09) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(150deg, #2d2217 0%, #171412 58%, #0f0e0d 100%)',
+        'linear-gradient(180deg, rgba(16,14,12,0.34) 0%, rgba(16,14,12,0.68) 54%, rgba(14,13,12,0.94) 100%)',
       heroKicker: 'REF: OCT 29–31, 2026 • EXPECTED LATE OCT 2027',
-      heroFrameColor: 'rgba(217, 147, 56, 0.55)',
+      heroFrameColor: 'rgba(217, 147, 56, 0.6)',
       serifTitle: true,
     };
   }
   if (festSlug === 'tachyon') {
     return {
-      surfaceBg: '#151013',
-      cardBg: '#20191b',
-      cardBorder: '#3d2f2b',
+      surfaceBg: 'transparent',
+      cardBg: 'rgba(30, 23, 25, 0.9)',
+      cardBorder: '#473630',
       textPrimary: '#f6efe4',
       textMuted: '#c5b4a2',
-      pillIdleBg: '#241c1d',
+      pillIdleBg: 'rgba(36, 28, 29, 0.92)',
       pillIdleText: '#efe5d6',
       pillIdleBorder: '#473630',
       accent: '#e0842c',
       accentText: '#14100d',
-      heroImage: '/tachyon/portal-courtyard.webp',
-      heroOverlay: 'linear-gradient(180deg, rgba(21,15,18,0.28) 0%, rgba(21,15,18,0.62) 55%, rgba(21,15,18,0.92) 100%)',
+      heroImage: '/themes/tachyon-2026-halloween.webp',
+      heroOverlay: 'linear-gradient(180deg, rgba(21,15,18,0.22) 0%, rgba(21,15,18,0.58) 52%, rgba(15,11,13,0.94) 100%)',
       heroKicker: 'THE HAUNTED MANOR • HALLOWEEN EDITION',
-      heroFrameColor: 'rgba(224, 132, 44, 0.5)',
+      heroFrameColor: 'rgba(224, 132, 44, 0.58)',
       serifTitle: true,
     };
   }
   if (festSlug === 'dequinox' && year === 2027) {
     return {
-      surfaceBg: '#1c0a0e',
-      cardBg: '#2b1016',
-      cardBorder: '#57222d',
+      surfaceBg: 'transparent',
+      cardBg: 'rgba(43, 16, 22, 0.9)',
+      cardBorder: '#692a37',
       textPrimary: '#f9f2e7',
       textMuted: '#dfc8bf',
-      pillIdleBg: '#32131a',
+      pillIdleBg: 'rgba(50, 19, 26, 0.92)',
       pillIdleText: '#f5ece0',
       pillIdleBorder: '#692a37',
       accent: '#e0b14b',
       accentText: '#1c0c0a',
+      heroImage: '/themes/dequinox-2027-velvet.webp',
       heroOverlay:
-        'repeating-linear-gradient(90deg, rgba(224,177,75,0.05) 0px, rgba(224,177,75,0.05) 2px, transparent 2px, transparent 22px), radial-gradient(ellipse at 50% 0%, rgba(224,177,75,0.18) 0%, transparent 62%), linear-gradient(160deg, #5d1624 0%, #370d16 62%, #1d070b 100%)',
+        'linear-gradient(180deg, rgba(28,8,13,0.22) 0%, rgba(36,9,15,0.62) 56%, rgba(25,6,11,0.94) 100%)',
       heroKicker: 'REF: FEB 26–28, 2026 • EXPECTED LATE FEB 2027',
-      heroFrameColor: 'rgba(224, 177, 75, 0.6)',
+      heroFrameColor: 'rgba(224, 177, 75, 0.68)',
       serifTitle: true,
     };
   }
   if (festSlug === 'dequinox' && year === 2026) {
     return {
-      surfaceBg: '#1b0b0c',
-      cardBg: '#2a1013',
-      cardBorder: '#5f2025',
+      surfaceBg: 'transparent',
+      cardBg: 'rgba(42, 16, 19, 0.92)',
+      cardBorder: '#75272d',
       textPrimary: '#f7f1e6',
       textMuted: '#e2cbc4',
-      pillIdleBg: '#321216',
+      pillIdleBg: 'rgba(50, 18, 22, 0.94)',
       pillIdleText: '#f7efe3',
       pillIdleBorder: '#75272d',
       accent: '#f4c41c',
       accentText: '#170b08',
+      heroImage: '/themes/dequinox-2026-comic.svg',
       heroOverlay:
-        'radial-gradient(circle, rgba(244,196,28,0.12) 1.25px, transparent 1.25px) 0 0 / 12px 12px, linear-gradient(155deg, #9b1a21 0%, #6d1016 62%, #310a0d 100%)',
+        'radial-gradient(circle, rgba(244,196,28,0.1) 1.15px, transparent 1.3px) 0 0 / 12px 12px, linear-gradient(180deg, rgba(84,14,18,0.24) 0%, rgba(56,10,14,0.66) 54%, rgba(25,7,8,0.94) 100%)',
       heroKicker: 'JYC PRESENTS • MARVEL EDITION',
       heroFrameColor: '#f3eadb',
       serifTitle: false,
@@ -332,12 +335,8 @@ export function FestEditionPage() {
   return (
     <div
       ref={rootRef}
-      className="-mx-3 space-y-4 px-3 pb-6 pt-2 sm:mx-0 sm:space-y-5 sm:rounded-3xl sm:border sm:p-5"
-      style={{
-        backgroundColor: world.surfaceBg,
-        borderColor: world.cardBorder,
-        color: world.textPrimary,
-      }}
+      className="space-y-4 pb-6 pt-1 sm:space-y-5"
+      style={{ color: world.textPrimary }}
     >
       <Link
         data-anim="header"
@@ -374,16 +373,7 @@ export function FestEditionPage() {
           </>
         ) : null}
 
-        <div
-          className="relative p-5 sm:p-7"
-          style={
-            world.isComicTheme ||
-            (edition.festSlug === 'tachyon' && edition.year === 2027) ||
-            (edition.festSlug === 'dequinox' && edition.year === 2027)
-              ? undefined
-              : { background: world.heroOverlay }
-          }
-        >
+        <div className="relative p-5 sm:p-7" style={{ background: world.heroOverlay }}>
           {/* Editorial corner frame lines */}
           <div
             className={`pointer-events-none absolute inset-3 border ${
@@ -1059,7 +1049,7 @@ export function ArchivePage() {
                       className="world-candle-breath absolute inset-0 h-full w-full object-cover object-center"
                     />
                   ) : null}
-                  <div className="relative p-4" style={world.isComicTheme ? undefined : { background: world.heroOverlay }}>
+                  <div className="relative p-4" style={{ background: world.heroOverlay }}>
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <span
@@ -1133,27 +1123,40 @@ export function ArchivePage() {
                 }}
               >
                 <div className="world-cinema-strip" aria-hidden="true" />
-                <div className="world-cinema-surface p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <span
-                        className="font-ui inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
-                        style={{ backgroundColor: '#e8bd66', color: '#241608' }}
-                      >
-                        {ev.hostName} • Ended
-                      </span>
-                      <h3 className="font-cinema mt-2 text-2xl font-bold tracking-wide">
-                        {ev.title}
-                      </h3>
+                <div className="relative overflow-hidden">
+                  <img
+                    src="/themes/cine-sanskriti-cinema.webp"
+                    alt=""
+                    className="absolute inset-0 h-full w-full object-cover object-center"
+                  />
+                  <div
+                    className="relative p-4"
+                    style={{
+                      background:
+                        'linear-gradient(180deg, rgba(24,12,4,0.28) 0%, rgba(28,14,5,0.72) 58%, rgba(20,10,3,0.94) 100%)',
+                    }}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <span
+                          className="font-ui inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+                          style={{ backgroundColor: '#e8bd66', color: '#241608' }}
+                        >
+                          {ev.hostName} • Ended
+                        </span>
+                        <h3 className="font-cinema mt-2 text-2xl font-bold tracking-wide">
+                          {ev.title}
+                        </h3>
+                      </div>
+                      <Badge tone="slate">Past event</Badge>
                     </div>
-                    <Badge tone="slate">Past event</Badge>
+                    <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#ecdcc0] sm:text-sm">
+                      {ev.description}
+                    </p>
+                    <p className="font-ui mt-2 text-xs font-semibold text-[#e8bd66]">
+                      {ev.venue} • View archive
+                    </p>
                   </div>
-                  <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#ecdcc0] sm:text-sm">
-                    {ev.description}
-                  </p>
-                  <p className="font-ui mt-2 text-xs font-semibold text-[#e8bd66]">
-                    {ev.venue} • View archive
-                  </p>
                 </div>
                 <div className="world-cinema-strip" aria-hidden="true" />
               </Link>
