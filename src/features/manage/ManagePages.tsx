@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ArrowLeft, Check, Download, Edit2, ImagePlus, Lock, Palette, Plus, Shield, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Check, Download, Edit2, ImagePlus, Palette, Plus, Shield, Trash2, X } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { useApp } from '../../app/store';
 import { ClubLogo, FestLogo } from '../../components/EntityLogo';
@@ -28,7 +28,7 @@ export function ManageHubPage() {
       <Card className="py-10 text-center">
         <p className="text-lg font-bold">Managers only</p>
         <p className="mt-1 text-base text-slate-600 dark:text-slate-400">
-          Switch to Coordinator, Organiser or Admin in Me → Phase 1 preview controls to view this screen.
+          This area is reserved for assigned club coordinators, fest organisers and admins.
         </p>
         <Link to="/me" className="mt-4 inline-flex min-h-12 items-center rounded-xl bg-blue-700 px-4 font-semibold text-white">
           Go to Me
@@ -117,7 +117,7 @@ export function ManageHubPage() {
                       </div>
                       <Badge tone={ed.status === 'published' ? 'green' : 'neutral'}>{ed.status}</Badge>
                     </div>
-                    <p className="mt-2 text-sm text-slate-500">Theme, notices, activities & payments</p>
+                    <p className="mt-2 text-sm text-slate-500">Theme, activities & payments</p>
                   </Card>
                 </Link>
               );
@@ -168,7 +168,6 @@ export function ManageClubPage() {
   const [evBannerUrl, setEvBannerUrl] = useState<string | null>(null);
   const [evBannerName, setEvBannerName] = useState<string | null>(null);
   const [evQuestions, setEvQuestions] = useState<Array<{ label: string; type: CustomQuestion['type']; required: boolean; options: string }>>([]);
-  const [evMembersOnly, setEvMembersOnly] = useState(false);
   const [evNotify, setEvNotify] = useState(true);
   const evBannerInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -282,7 +281,6 @@ export function ManageClubPage() {
                 } else {
                   createPost({
                     clubId: club.id,
-                    editionId: null,
                     title: noticeDraft.title,
                     body: noticeDraft.body,
                     audience: noticeDraft.audience,
@@ -378,7 +376,6 @@ export function ManageClubPage() {
                   teamMin: Math.max(1, evTeamMin),
                   teamMax: Math.max(evTeamMin, evTeamMax),
                   questions: parsedQuestions,
-                  membersOnly: evMembersOnly,
                   notifyMembers: evNotify,
                   description: evDesc.trim() || `${club.name} session at ${evVenue}.`,
                 });
@@ -694,38 +691,25 @@ export function ManageClubPage() {
                 ))}
               </div>
 
-              {/* Visibility & Notification scope */}
-              <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-900/50">
-                <label className="flex items-center gap-2 text-sm font-semibold">
-                  <input
-                    type="checkbox"
-                    checked={evMembersOnly}
-                    onChange={(e) => setEvMembersOnly(e.target.checked)}
-                    className="h-4 w-4"
-                  />
-                  <Lock className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" aria-hidden="true" />
-                  Internal (enrolled members only)
-                </label>
-                <p className="text-xs text-slate-600 dark:text-slate-400">
-                  {evMembersOnly
-                    ? 'Hidden from non-members — only enrolled students of this wing see it and receive alerts.'
-                    : 'Public activity — visible to everyone on campus (free or paid).'}
-                </p>
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={evNotify}
-                    onChange={(e) => setEvNotify(e.target.checked)}
-                    className="h-4 w-4"
-                  />
-                  {evMembersOnly ? 'Notify enrolled members only' : 'Send notification alert'}
-                </label>
-              </div>
+                <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-900/50">
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
+                    Public activity — visible to everyone on campus (free or paid). Use Notices for members-only updates.
+                  </p>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={evNotify}
+                      onChange={(e) => setEvNotify(e.target.checked)}
+                      className="h-4 w-4"
+                    />
+                    Send notification alert
+                  </label>
+                </div>
 
-              <Button type="submit" className="w-full">
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                {evMembersOnly ? 'Publish internal activity' : 'Publish public activity'}
-              </Button>
+                <Button type="submit" className="w-full">
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  Publish activity
+                </Button>
             </form>
           </Card>
 
@@ -735,7 +719,7 @@ export function ManageClubPage() {
                 <div>
                   <p className="font-bold">{ev.title}</p>
                   <p className="text-xs text-slate-500">
-                    {ev.membersOnly ? 'Internal (members only)' : 'Public'}
+                    Public
                     {ev.subClub ? ` • ${ev.subClub}` : ''}
                     {ev.bannerUrl ? ' • Banner' : ''}
                     {ev.questions.length > 0 ? ` • ${ev.questions.length} Qs` : ''}
@@ -827,10 +811,6 @@ export function ManageEditionPage() {
   const { id } = useParams<{ id: string }>();
   const {
     editions,
-    posts,
-    createPost,
-    editPost,
-    deletePost,
     updateEditionTheme,
     updateEditionStatus,
     events,
@@ -843,8 +823,6 @@ export function ManageEditionPage() {
   const [tagline, setTagline] = useState(edition?.tagline ?? '');
   const [primary, setPrimary] = useState(edition?.theme.primary ?? '#1b4d3e');
   const [accent, setAccent] = useState(edition?.theme.accent ?? '#d99b26');
-  const [noticeDraft, setNoticeDraft] = useState<NoticeDraft>(EMPTY_DRAFT);
-  const [editingPostId, setEditingPostId] = useState<string | null>(null);
 
   if (!edition) {
     return (
@@ -859,7 +837,6 @@ export function ManageEditionPage() {
 
   const check = evaluateFestTheme({ primary, accent });
   const editionEvents = events.filter((e) => e.editionId === edition.id);
-  const editionPosts = posts.filter((p) => p.editionId === edition.id && !p.deletedAt);
   const pendingPayments = registrations.filter(
     (r) => r.status === 'under_review' && editionEvents.some((e) => e.id === r.eventId),
   );
@@ -879,7 +856,7 @@ export function ManageEditionPage() {
           fgColor={check.primaryText}
           size={52}
         />
-        <PageHeader title={`Manage ${edition.festName} ${edition.year}`} subtitle="Theme, notices with images & payments." />
+        <PageHeader title={`Manage ${edition.festName} ${edition.year}`} subtitle="Theme & payment verification." />
       </div>
 
       {/* Live theme preview */}
@@ -982,87 +959,11 @@ export function ManageEditionPage() {
         </div>
       </Card>
 
-      {/* Fest notices composer (supports image attachments!) */}
-      <Card className="space-y-4">
-        <NoticeComposer
-          heading={editingPostId ? 'Edit fest notice' : 'New fest notice'}
-          audienceLabelMembers="Registrants only"
-          draft={noticeDraft}
-          onChange={setNoticeDraft}
-          submitLabel={editingPostId ? 'Save changes' : 'Publish notice'}
-          onCancelEdit={
-            editingPostId
-              ? () => {
-                  setEditingPostId(null);
-                  setNoticeDraft(EMPTY_DRAFT);
-                }
-              : undefined
-          }
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (editingPostId) {
-              editPost(
-                editingPostId,
-                noticeDraft.title,
-                noticeDraft.body,
-                noticeDraft.imageUrl,
-                noticeDraft.imageName,
-              );
-              setEditingPostId(null);
-            } else {
-              createPost({
-                clubId: null,
-                editionId: edition.id,
-                title: noticeDraft.title,
-                body: noticeDraft.body,
-                audience: noticeDraft.audience,
-                imageUrl: noticeDraft.imageUrl,
-                imageName: noticeDraft.imageName,
-              });
-            }
-            setNoticeDraft(EMPTY_DRAFT);
-          }}
-        />
+      <Card>
+        <p className="text-sm text-slate-600 dark:text-slate-400">
+          Notices are posted inside individual clubs and wings. Manage fest themes, status and payment approvals here.
+        </p>
       </Card>
-
-      {editionPosts.length > 0 ? (
-        <div className="space-y-2.5">
-          {editionPosts.map((post) => (
-            <Card key={post.id} className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <p className="font-bold">{post.title}</p>
-                <p className="text-sm text-slate-600 dark:text-slate-400">
-                  {post.audience === 'members' ? 'Registrants only' : 'Everyone'}
-                  {post.imageUrl ? ' • Image attached' : ''}
-                  {post.updatedAt ? ' • edited' : ''}
-                </p>
-              </div>
-              <div className="flex gap-1">
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    setEditingPostId(post.id);
-                    setNoticeDraft({
-                      title: post.title,
-                      body: post.body,
-                      audience: post.audience,
-                      imageUrl: post.imageUrl ?? null,
-                      imageName: post.imageName ?? null,
-                    });
-                  }}
-                >
-                  <Edit2 className="h-4 w-4" aria-hidden="true" />
-                  Edit
-                </Button>
-                <Button variant="ghost" onClick={() => deletePost(post.id)}>
-                  <Trash2 className="h-4 w-4 text-rose-700" aria-hidden="true" />
-                  Delete
-                </Button>
-              </div>
-            </Card>
-          ))}
-        </div>
-      ) : null}
 
       {/* Pending payment reviews */}
       <section className="space-y-3">

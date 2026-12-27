@@ -1,8 +1,8 @@
 import { lazy, Suspense } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Layout } from './Layout';
-import { AppProvider } from './store';
+import { AppProvider, useApp } from './store';
 import { HomePage } from '../features/home/HomePage';
 
 // Code-split secondary routes so initial mobile/APK load stays blazing fast
@@ -69,36 +69,50 @@ function RouteSkeleton() {
 
 const queryClient = new QueryClient();
 
+const ONBOARDING_EXEMPT_PATHS = new Set(['/onboarding', '/privacy', '/terms', '/delete-account']);
+
+function OnboardingGate({ children }: { children: React.ReactNode }) {
+  const { currentUser } = useApp();
+  const location = useLocation();
+  if ((!currentUser || !currentUser.onboarded) && !ONBOARDING_EXEMPT_PATHS.has(location.pathname)) {
+    const next = encodeURIComponent(location.pathname + location.search);
+    return <Navigate to={location.pathname === '/' ? '/onboarding' : `/onboarding?next=${next}`} replace />;
+  }
+  return <>{children}</>;
+}
+
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AppProvider>
         <BrowserRouter>
           <Suspense fallback={<RouteSkeleton />}>
-            <Routes>
-              <Route element={<Layout />}>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/events" element={<EventsPage />} />
-                <Route path="/events/:id" element={<EventDetailPage />} />
-                <Route path="/fests" element={<Navigate to="/events" replace />} />
-                <Route path="/fests/:slug/:year" element={<FestEditionPage />} />
-                <Route path="/archive" element={<ArchivePage />} />
-                <Route path="/clubs" element={<ClubsPage />} />
-                <Route path="/clubs/:slug" element={<ClubDetailPage />} />
-                <Route path="/me" element={<MePage />} />
-                <Route path="/me/registrations" element={<MyRegistrationsPage />} />
-                <Route path="/notifications" element={<NotificationsPage />} />
-                <Route path="/onboarding" element={<OnboardingPage />} />
-                <Route path="/manage" element={<ManageHubPage />} />
-                <Route path="/manage/clubs/:id" element={<ManageClubPage />} />
-                <Route path="/manage/editions/:id" element={<ManageEditionPage />} />
-                <Route path="/admin" element={<AdminPage />} />
-                <Route path="/privacy" element={<PrivacyPage />} />
-                <Route path="/terms" element={<TermsPage />} />
-                <Route path="/delete-account" element={<DeleteAccountPage />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Route>
-            </Routes>
+            <OnboardingGate>
+              <Routes>
+                <Route element={<Layout />}>
+                  <Route path="/" element={<HomePage />} />
+                  <Route path="/events" element={<EventsPage />} />
+                  <Route path="/events/:id" element={<EventDetailPage />} />
+                  <Route path="/fests" element={<Navigate to="/events" replace />} />
+                  <Route path="/fests/:slug/:year" element={<FestEditionPage />} />
+                  <Route path="/archive" element={<ArchivePage />} />
+                  <Route path="/clubs" element={<ClubsPage />} />
+                  <Route path="/clubs/:slug" element={<ClubDetailPage />} />
+                  <Route path="/me" element={<MePage />} />
+                  <Route path="/me/registrations" element={<MyRegistrationsPage />} />
+                  <Route path="/notifications" element={<NotificationsPage />} />
+                  <Route path="/onboarding" element={<OnboardingPage />} />
+                  <Route path="/manage" element={<ManageHubPage />} />
+                  <Route path="/manage/clubs/:id" element={<ManageClubPage />} />
+                  <Route path="/manage/editions/:id" element={<ManageEditionPage />} />
+                  <Route path="/admin" element={<AdminPage />} />
+                  <Route path="/privacy" element={<PrivacyPage />} />
+                  <Route path="/terms" element={<TermsPage />} />
+                  <Route path="/delete-account" element={<DeleteAccountPage />} />
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Route>
+              </Routes>
+            </OnboardingGate>
           </Suspense>
         </BrowserRouter>
       </AppProvider>

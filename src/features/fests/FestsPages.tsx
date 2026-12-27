@@ -14,7 +14,6 @@ import { Link, useParams } from 'react-router-dom';
 import { useApp } from '../../app/store';
 import { FestLogo, logoBorderColor, logoSurfaceColor } from '../../components/EntityLogo';
 import { EventCard } from '../../components/EventCard';
-import { PostCard } from '../../components/PostCard';
 import { Badge, Card, PageHeader } from '../../components/ui/Primitives';
 import { useCountUpNumbers, usePageEntrance, useTabContentMotion } from '../../lib/animations';
 import { FEST_DETAILS, SCHEDULE_REGISTRATION_MAP } from '../../lib/festDetails';
@@ -230,11 +229,11 @@ export function FestsPage() {
   );
 }
 
-type FestTab = 'schedule' | 'guests' | 'merch' | 'team' | 'gallery' | 'notices' | 'about';
+type FestTab = 'schedule' | 'guests' | 'merch' | 'team' | 'gallery' | 'about';
 
 export function FestEditionPage() {
   const { slug, year } = useParams<{ slug: string; year: string }>();
-  const { editions, events, posts, role } = useApp();
+  const { editions, events } = useApp();
   const [activeTab, setActiveTab] = useState<FestTab>('schedule');
   const [dayFilter, setDayFilter] = useState<'all' | 'day1' | 'day2' | 'day3'>('all');
   const [regOnly, setRegOnly] = useState(false);
@@ -265,9 +264,6 @@ export function FestEditionPage() {
   const regEvents = events
     .filter((e) => e.editionId === edition.id && e.status !== 'draft')
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-  const editionPosts = posts.filter(
-    (p) => p.editionId === edition.id && (!p.deletedAt || role === 'admin'),
-  );
 
   const schedule = detail?.schedule ?? [];
   const filteredSchedule = schedule.filter((item) => {
@@ -317,7 +313,6 @@ export function FestEditionPage() {
   if (detail && detail.gallery.length > 0) {
     tabs.push({ id: 'gallery', label: `Gallery (${detail.gallery.length})` });
   }
-  tabs.push({ id: 'notices', label: `Notices (${editionPosts.length})` });
   tabs.push({ id: 'about', label: 'About' });
 
   const heroSurfaceClass = world.isComicTheme
@@ -890,25 +885,6 @@ export function FestEditionPage() {
               />
             </div>
           ))}
-        </section>
-      ) : activeTab === 'notices' ? (
-        <section className="space-y-3">
-          {editionPosts.length > 0 ? (
-            editionPosts.map((post) => (
-              <PostCard
-                key={post.id}
-                post={post}
-                themePrimary={world.accent}
-                themePrimaryText={world.accentText}
-              />
-            ))
-          ) : (
-            <div className="rounded-2xl border p-5" style={{ backgroundColor: world.cardBg, borderColor: world.cardBorder }}>
-              <p className="text-base" style={{ color: world.textMuted }}>
-                No notices yet.
-              </p>
-            </div>
-          )}
         </section>
       ) : (
         <section className="space-y-4">

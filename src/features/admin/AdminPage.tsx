@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Check, Plus, Shield, UserPlus, X } from 'lucide-react';
 import { useApp } from '../../app/store';
 import { Badge, Button, Card, PageHeader } from '../../components/ui/Primitives';
-import { formatRelativeTime } from '../../lib/dates';
+import { formatIstTimestamp } from '../../lib/dates';
 
 const PARENT_OPTIONS = [
   'JUET Youth Club (JYC)',
@@ -44,7 +44,7 @@ export function AdminPage() {
         <Shield className="mx-auto h-8 w-8 text-slate-400" aria-hidden="true" />
         <p className="mt-2 text-lg font-bold">Admin access required</p>
         <p className="mt-1 text-base text-slate-600 dark:text-slate-400">
-          Switch to Admin in Me → Phase 1 preview controls to view this screen.
+          This panel is restricted to app administrators.
         </p>
       </Card>
     );
@@ -316,7 +316,7 @@ export function AdminPage() {
               <span>
                 <strong>{entry.actorName}</strong> {entry.action.replaceAll('_', ' ')} — {entry.target}
               </span>
-              <span className="text-slate-500">{formatRelativeTime(entry.createdAt)}</span>
+              <span className="text-slate-500">{formatIstTimestamp(entry.createdAt)}</span>
             </div>
           ))}
         </Card>

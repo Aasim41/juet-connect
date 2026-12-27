@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { escapeCsvCell } from './csv';
-import { formatPaise, parseIstDateTimeLocal } from './dates';
+import { formatIstTimestamp, formatPaise, formatRelativeTime, parseIstDateTimeLocal } from './dates';
 import { normalizeEnrolmentNo, normalizeUtr, suggestEnrolmentFromEmail } from './enrolment';
 import { evaluateFestTheme } from './theme';
 
@@ -56,5 +56,13 @@ describe('IST date helpers', () => {
     expect(formatPaise(0)).toBe('Free');
     expect(formatPaise(15000)).toBe('₹150');
     expect(formatPaise(15050)).toBe('₹150.50');
+  });
+
+  it('formats timestamps explicitly in IST without relative "ago" strings', () => {
+    const out = formatIstTimestamp('2026-12-26T14:30:00.000Z');
+    expect(out).toMatch(/26 Dec 2026/i);
+    expect(out).toMatch(/8:00 pm IST/i);
+    expect(out.toLowerCase()).not.toContain('ago');
+    expect(formatRelativeTime('2026-12-26T14:30:00.000Z')).toBe(out);
   });
 });

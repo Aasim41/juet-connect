@@ -1,8 +1,4 @@
-import {
-  SAMPLE_CODEFORGE_SHEET_IMAGE,
-  SAMPLE_DEQUINOX_NOTICE_IMAGE,
-  SAMPLE_TACHYON_NOTICE_IMAGE,
-} from './sampleArt';
+import { SAMPLE_CODEFORGE_SHEET_IMAGE } from './sampleArt';
 import type {
   AppNotification,
   AppSettings,
@@ -13,6 +9,7 @@ import type {
   Fest,
   FestEdition,
   Post,
+  PostReadReceipt,
   PostReply,
   Profile,
   Registration,
@@ -887,9 +884,9 @@ export const INITIAL_EVENTS: EventItem[] = [
     hostName: 'CSI Development',
     hostSlug: 'csi-development',
     kind: 'activity',
-    title: 'Sunday DSA Sprint (Members Only)',
+    title: 'Sunday DSA Sprint',
     description:
-      'Practice set of 4 timed problems followed by a group walkthrough. Only approved CSI JUET members can register.',
+      'Practice set of 4 timed problems followed by a group walkthrough. Open to all students.',
     posterColor: '#292723',
     posterIcon: 'terminal',
     venue: 'Lab 204, Academic Block',
@@ -906,7 +903,7 @@ export const INITIAL_EVENTS: EventItem[] = [
     upiId: null,
     upiPayeeName: null,
     questions: [],
-    membersOnly: true,
+    membersOnly: false,
     status: 'published',
     cancelReason: null,
   },
@@ -917,7 +914,7 @@ export const INITIAL_EVENTS: EventItem[] = [
     hostName: 'IETE Students’ Forum',
     hostSlug: 'iete-isf',
     kind: 'workshop',
-    title: 'Indoor Drone Demo',
+    title: 'Indoor Drone Session',
     description: 'Flight controller basics and live quadcopter tuning session.',
     posterColor: '#6d4425',
     posterIcon: 'cpu',
@@ -1086,23 +1083,6 @@ export const INITIAL_REGISTRATIONS: Registration[] = [
 
 export const INITIAL_POSTS: Post[] = [
   {
-    id: 'post-tachyon',
-    clubId: null,
-    editionId: 'ed-tachyon-2026',
-    hostName: 'Tachyon 2026',
-    hostSlug: 'tachyon/2026',
-    authorName: 'Rohan Patel',
-    title: 'Tachyon 2026 wrap-up & archive live',
-    body: 'Tachyon 2026 (Oct 29–31) has concluded. All 55 events, speakers, merch details, 88 organising crew members and gallery photos are preserved in the Archive.',
-    imageUrl: SAMPLE_TACHYON_NOTICE_IMAGE,
-    imageName: 'tachyon-2026-banner.svg',
-    imageIsPrivate: false,
-    audience: 'public',
-    createdAt: '2026-12-26T16:00:00.000Z',
-    updatedAt: null,
-    deletedAt: null,
-  },
-  {
     id: 'post-1',
     clubId: 'club-csi-dev',
     editionId: null,
@@ -1133,23 +1113,6 @@ export const INITIAL_POSTS: Post[] = [
     imageIsPrivate: true,
     audience: 'members',
     createdAt: '2026-12-25T18:00:00.000Z',
-    updatedAt: null,
-    deletedAt: null,
-  },
-  {
-    id: 'post-3',
-    clubId: null,
-    editionId: 'ed-dequinox-2027',
-    hostName: "D'Equinox 2027",
-    hostSlug: 'dequinox/2027',
-    authorName: 'Rohan Patel',
-    title: "D'Equinox 2027 updates coming soon",
-    body: 'Expected late February / early March 2027. D’Equinox 2026 (Feb 26–28, 2026) is preserved in the Archive along with Tachyon 2026.',
-    imageUrl: SAMPLE_DEQUINOX_NOTICE_IMAGE,
-    imageName: 'dequinox-banner.svg',
-    imageIsPrivate: false,
-    audience: 'public',
-    createdAt: '2026-12-24T12:00:00.000Z',
     updatedAt: null,
     deletedAt: null,
   },
@@ -1254,11 +1217,26 @@ export const INITIAL_POST_REPLIES: PostReply[] = [
   },
   {
     id: 'rep-msg-3',
-    postId: 'post-2',
-    authorId: 'u-student',
-    authorName: 'Aarav Sharma',
+    postId: 'post-4',
+    authorId: 'u-other-1',
+    authorName: 'Diya Tiwari',
     authorRole: 'student',
-    body: 'Thanks! Will solve all 3 before Sunday Lab 204 discussion.',
-    createdAt: '2026-12-25T19:12:00.000Z',
+    body: 'Submitted my UTR just now — please confirm when checked.',
+    createdAt: '2026-12-26T10:35:00.000Z',
+  },
+];
+
+export const INITIAL_POST_READS: PostReadReceipt[] = [
+  {
+    postId: 'post-1',
+    userId: 'u-other-2',
+    userName: 'Vikram Singh',
+    readAt: '2026-12-26T14:46:00.000Z',
+  },
+  {
+    postId: 'post-2',
+    userId: 'u-coord',
+    userName: 'Priya Verma',
+    readAt: '2026-12-25T18:05:00.000Z',
   },
 ];

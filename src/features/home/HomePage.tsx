@@ -10,7 +10,7 @@ import { formatCountdownLabel } from '../../lib/dates';
 import { evaluateFestTheme } from '../../lib/theme';
 
 export function HomePage() {
-  const { editions, events, posts, registrations, memberships, currentUser, role, listViewState, setListViewState } =
+  const { editions, events, posts, registrations, memberships, managedClubIds, currentUser, role } =
     useApp();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [nowMs] = useState(() => Date.now());
@@ -32,18 +32,6 @@ export function HomePage() {
       ? memberships.filter((m) => m.userId === currentUser.id && m.muted).map((m) => m.clubId)
       : [],
   );
-  const myEditionIds = new Set(
-    currentUser
-      ? registrations
-          .filter(
-            (r) =>
-              r.userId === currentUser.id &&
-              (r.status === 'confirmed' || r.status === 'under_review'),
-          )
-          .map((r) => events.find((e) => e.id === r.eventId)?.editionId)
-          .filter((id): id is string => Boolean(id))
-      : [],
-  );
 
   const myRegisteredItems = currentUser
     ? registrations
@@ -60,13 +48,14 @@ export function HomePage() {
     : [];
 
   const visiblePosts = posts.filter((post) => {
+    // Notices belong strictly to clubs and wings
+    if (!post.clubId) return false;
     if (post.deletedAt && role !== 'admin') return false;
-    if (post.clubId && mutedClubIds.has(post.clubId)) return false;
+    if (mutedClubIds.has(post.clubId)) return false;
     if (post.audience === 'members') {
       if (role === 'admin') return true;
-      if (post.clubId && myClubIds.has(post.clubId)) return true;
-      if (post.editionId && myEditionIds.has(post.editionId)) return true;
-      return false;
+      if (managedClubIds.includes(post.clubId)) return true;
+      return myClubIds.has(post.clubId);
     }
     return true;
   });
@@ -143,11 +132,10 @@ export function HomePage() {
           Latest notices
         </h2>
         <ListStateGuard
-          state={listViewState}
+          state="ready"
           isEmpty={visiblePosts.length === 0}
           emptyTitle="No notices yet"
-          emptyBody="Join a club or open a fest to see updates here."
-          onRetry={() => setListViewState('ready')}
+          emptyBody="Join a club or wing to receive its updates here."
           emptyAction={
             <Link
               to="/clubs"

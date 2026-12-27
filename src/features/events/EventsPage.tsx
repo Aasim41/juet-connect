@@ -10,7 +10,7 @@ import { formatCountdownLabel, formatIstDateTime } from '../../lib/dates';
 import { getFestWorldPalette } from '../fests/FestsPages';
 
 export function EventsPage() {
-  const { editions, events, listViewState, setListViewState } = useApp();
+  const { editions, events } = useApp();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [nowMs] = useState(() => Date.now());
   usePageEntrance(rootRef, []);
@@ -47,11 +47,10 @@ export function EventsPage() {
       </div>
 
       <ListStateGuard
-        state={listViewState}
+        state="ready"
         isEmpty={activeEditions.length === 0 && standaloneEvents.length === 0}
         emptyTitle="No fests or flagship events yet"
         emptyBody="Check the archive for past editions or check back soon."
-        onRetry={() => setListViewState('ready')}
         emptyAction={
           <Link
             to="/archive"

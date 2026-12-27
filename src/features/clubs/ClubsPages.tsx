@@ -25,7 +25,7 @@ const UMBRELLA_NOTES: Record<string, string> = {
 };
 
 export function ClubsPage() {
-  const { clubs, listViewState, setListViewState } = useApp();
+  const { clubs } = useApp();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
@@ -92,11 +92,10 @@ export function ClubsPage() {
       </div>
 
       <ListStateGuard
-        state={listViewState}
+        state="ready"
         isEmpty={filtered.length === 0}
         emptyTitle="No matching clubs"
         emptyBody="Try clearing your search or choosing All."
-        onRetry={() => setListViewState('ready')}
       >
         <div className="space-y-4">
           {groupKeys.map((group) => {
@@ -209,14 +208,13 @@ export function ClubDetailPage() {
   const archivedEditionIds = new Set(
     editions.filter((ed) => ed.status === 'archived').map((ed) => ed.id),
   );
-  // Show ONLY upcoming activities inside club pages (past events stay in Archive)
+  // Show ONLY upcoming public activities inside club pages (past events stay in Archive)
   const clubEvents = events.filter(
     (e) =>
       e.clubId === club.id &&
       e.status !== 'draft' &&
       (!e.editionId || !archivedEditionIds.has(e.editionId)) &&
-      new Date(e.endsAt).getTime() >= nowMs &&
-      (!e.membersOnly || canViewInternal),
+      new Date(e.endsAt).getTime() >= nowMs,
   );
   const totalActivities = clubEvents.length;
 
@@ -436,17 +434,12 @@ export function ClubDetailPage() {
         ) : (
           <Card>
             <p className="text-base text-slate-600 dark:text-slate-400">
-              No visible posts yet. Join the club to read members-only updates.
+              No notices yet.
             </p>
           </Card>
         )
       ) : totalActivities > 0 ? (
         <div className="space-y-3">
-          {!canViewInternal ? (
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Showing upcoming public activities. Internal wing activities and notices are visible only to enrolled members.
-            </p>
-          ) : null}
           <div className="grid gap-3 sm:grid-cols-2">
             {clubEvents.map((event) => (
               <EventCard key={event.id} event={event} />
@@ -463,9 +456,7 @@ export function ClubDetailPage() {
       ) : (
         <Card className="space-y-1.5">
           <p className="text-base text-slate-600 dark:text-slate-400">
-            {canViewInternal
-              ? 'No upcoming workshops or activities scheduled yet.'
-              : 'No upcoming public activities scheduled yet. Join this wing to view internal activities and notices.'}
+            No upcoming workshops or activities scheduled yet.
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Looking for past fest editions? Visit the{' '}

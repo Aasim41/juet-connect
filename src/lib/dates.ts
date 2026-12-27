@@ -36,16 +36,26 @@ export function formatIstTime(iso: string): string {
   }).format(date);
 }
 
+/**
+ * Returns a full, exact IST timestamp (never relative "ago" strings) so
+ * notices, replies, notifications and logs always show unambiguous times.
+ */
+export function formatIstTimestamp(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return 'Time TBD';
+  return `${new Intl.DateTimeFormat('en-IN', {
+    timeZone: IST_TIMEZONE,
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  }).format(date)} IST`;
+}
+
 export function formatRelativeTime(iso: string): string {
-  const diffMs = Date.now() - new Date(iso).getTime();
-  const minutes = Math.round(diffMs / 60000);
-  if (minutes < 1) return 'Just now';
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.round(hours / 24);
-  if (days < 7) return `${days}d ago`;
-  return formatIstDate(iso);
+  return formatIstTimestamp(iso);
 }
 
 /**

@@ -10,7 +10,7 @@ export function PrivacyPage() {
       <PageHeader title="Privacy policy" subtitle="Plain-language summary of how JUET Connect handles your data." />
       <Card className="space-y-3 text-base text-slate-700 dark:text-slate-300">
         <p>
-          <strong>What we collect:</strong> name, email, enrolment number, branch, year and optional phone number when you sign in.
+          <strong>What we collect:</strong> name, email, enrolment number, branch, year and required phone number when you sign in.
         </p>
         <p>
           <strong>Who sees it:</strong> only coordinators of clubs you join and organisers of events you register for. Other students only see teammates’ name, branch and year on team events.

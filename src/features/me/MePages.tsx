@@ -4,35 +4,33 @@ import {
   ChevronRight,
   LogIn,
   LogOut,
+  Monitor,
   Moon,
   Shield,
   Sun,
   Ticket,
   Trash2,
-  UserCheck,
   Users,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../../app/store';
 import { ClubLogo } from '../../components/EntityLogo';
 import { Badge, Button, Card, ListStateGuard, PageHeader, StatusBadge } from '../../components/ui/Primitives';
-import { formatIstDateTime, formatPaise, formatRelativeTime } from '../../lib/dates';
-import type { ListViewState, UserRole } from '../../lib/types';
+import { formatIstDateTime, formatIstTimestamp, formatPaise } from '../../lib/dates';
 
 export function MePage() {
   const navigate = useNavigate();
   const {
     role,
-    setRole,
+    signOut,
     currentUser,
     clubs,
     memberships,
     registrations,
     unreadCount,
+    themeMode,
     darkMode,
-    toggleDarkMode,
-    listViewState,
-    setListViewState,
+    cycleThemeMode,
     updateProfile,
   } = useApp();
 
@@ -41,6 +39,7 @@ export function MePage() {
   const [phone, setPhone] = useState(currentUser?.phone ?? '');
   const [branch, setBranch] = useState(currentUser?.branch ?? '');
   const [year, setYear] = useState(currentUser?.year ?? 1);
+  const [phoneError, setPhoneError] = useState<string | null>(null);
 
   const myClubs = currentUser
     ? memberships
@@ -58,34 +57,26 @@ export function MePage() {
     ? registrations.filter((r) => r.userId === currentUser.id && r.status !== 'cancelled').length
     : 0;
 
-  const roles: Array<{ id: UserRole; label: string }> = [
-    { id: 'visitor', label: 'Visitor' },
-    { id: 'student', label: 'Student' },
-    { id: 'coordinator', label: 'Coordinator' },
-    { id: 'organiser', label: 'Organiser' },
-    { id: 'admin', label: 'Admin' },
-  ];
-
-  const states: Array<{ id: ListViewState; label: string }> = [
-    { id: 'ready', label: 'Normal' },
-    { id: 'loading', label: 'Loading' },
-    { id: 'empty', label: 'Empty' },
-    { id: 'error', label: 'Error' },
-  ];
+  const themeLabel =
+    themeMode === 'system'
+      ? `Follow phone (${darkMode ? 'Dark' : 'Light'})`
+      : themeMode === 'dark'
+        ? 'Dark'
+        : 'Light';
 
   return (
     <div className="space-y-3.5">
-      <PageHeader title="Me" subtitle={currentUser ? 'Your profile, clubs and registrations.' : 'Sign in to join clubs and register.'} />
+      <PageHeader title="Me" subtitle={currentUser ? 'Your profile, clubs and registrations.' : 'Complete setup to join clubs and register.'} />
 
       {!currentUser ? (
         <Card className="space-y-3">
-          <h2 className="text-lg font-bold">You are browsing as a visitor</h2>
+          <h2 className="text-lg font-bold">Not signed in</h2>
           <p className="text-base text-slate-600 dark:text-slate-400">
-            Sign in with Google to join clubs, register for events and get notifications.
+            Complete onboarding to join clubs, register for events and get notifications.
           </p>
           <Button onClick={() => navigate('/onboarding?next=/me')} className="w-full sm:w-auto">
             <LogIn className="h-5 w-5" aria-hidden="true" />
-            Sign in with Google
+            Set up profile
           </Button>
         </Card>
       ) : (
@@ -96,11 +87,14 @@ export function MePage() {
               <div>
                 <h2 className="text-xl font-bold">{currentUser.fullName}</h2>
                 <p className="text-base text-slate-600 dark:text-slate-400">{currentUser.email}</p>
+                {currentUser.phone ? (
+                  <p className="text-sm text-slate-500 dark:text-slate-400">+91 {currentUser.phone}</p>
+                ) : null}
                 <div className="mt-2 flex flex-wrap gap-2">
                   {currentUser.enrolmentNo ? <Badge tone="blue">{currentUser.enrolmentNo}</Badge> : null}
                   {currentUser.branch ? <Badge tone="neutral">{currentUser.branch}</Badge> : null}
                   {currentUser.year ? <Badge tone="neutral">Year {currentUser.year}</Badge> : null}
-                  {role !== 'student' ? <Badge tone="slate" >{role}</Badge> : null}
+                  {role !== 'student' ? <Badge tone="slate">{role}</Badge> : null}
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -111,17 +105,12 @@ export function MePage() {
                     setPhone(currentUser.phone ?? '');
                     setBranch(currentUser.branch ?? '');
                     setYear(currentUser.year ?? 1);
+                    setPhoneError(null);
                     setEditing((prev) => !prev);
                   }}
                 >
                   {editing ? 'Cancel' : 'Edit profile'}
                 </Button>
-                <Link
-                  to="/onboarding?next=/me"
-                  className="font-ui inline-flex min-h-10 items-center rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                >
-                  Onboarding
-                </Link>
               </div>
             </div>
 
@@ -130,18 +119,24 @@ export function MePage() {
                 className="space-y-3 border-t border-slate-200 pt-4 dark:border-slate-800"
                 onSubmit={(e) => {
                   e.preventDefault();
+                  const cleanPhone = phone.replace(/\D/g, '');
+                  if (cleanPhone.length !== 10) {
+                    setPhoneError('Enter a valid 10-digit phone number.');
+                    return;
+                  }
+                  setPhoneError(null);
                   updateProfile({
                     fullName,
                     enrolmentNo: currentUser.enrolmentNo ?? '',
                     branch,
                     year,
-                    phone,
+                    phone: cleanPhone,
                   });
                   setEditing(false);
                 }}
               >
                 <label className="block space-y-1">
-                  <span className="text-base font-semibold">Full name</span>
+                  <span className="text-base font-semibold">Full name *</span>
                   <input
                     type="text"
                     required
@@ -176,13 +171,23 @@ export function MePage() {
                   </label>
                 </div>
                 <label className="block space-y-1">
-                  <span className="text-base font-semibold">Phone (optional)</span>
+                  <span className="text-base font-semibold">Phone number *</span>
                   <input
                     type="tel"
+                    inputMode="numeric"
+                    required
+                    minLength={10}
+                    maxLength={10}
+                    pattern="\d{10}"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                     className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-base dark:border-slate-700 dark:bg-slate-900"
                   />
+                  {phoneError ? (
+                    <span className="block text-xs font-semibold text-rose-700 dark:text-rose-400">
+                      {phoneError}
+                    </span>
+                  ) : null}
                 </label>
                 <Button type="submit" className="w-full">
                   Save profile
@@ -233,14 +238,20 @@ export function MePage() {
             ) : null}
             <button
               type="button"
-              onClick={toggleDarkMode}
+              onClick={cycleThemeMode}
               className="flex min-h-12 w-full items-center justify-between px-3.5 py-2.5 text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-800/50"
             >
               <span className="flex items-center gap-2.5 font-semibold">
-                {darkMode ? <Sun className="h-4 w-4 text-amber-500" /> : <Moon className="h-4 w-4 text-slate-600" />}
+                {themeMode === 'system' ? (
+                  <Monitor className="h-4 w-4 text-slate-600 dark:text-slate-300" />
+                ) : darkMode ? (
+                  <Sun className="h-4 w-4 text-amber-500" />
+                ) : (
+                  <Moon className="h-4 w-4 text-slate-600" />
+                )}
                 Appearance
               </span>
-              <span className="text-xs font-medium text-slate-500">{darkMode ? 'Dark' : 'Light'}</span>
+              <span className="text-xs font-medium text-slate-500">{themeLabel}</span>
             </button>
           </Card>
 
@@ -292,7 +303,13 @@ export function MePage() {
 
           {/* Account actions */}
           <div className="flex flex-wrap gap-3">
-            <Button variant="secondary" onClick={() => setRole('visitor')}>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                signOut();
+                navigate('/onboarding', { replace: true });
+              }}
+            >
               <LogOut className="h-5 w-5" aria-hidden="true" />
               Sign out
             </Button>
@@ -306,58 +323,12 @@ export function MePage() {
           </div>
         </>
       )}
-
-      {/* Phase 1 preview controls (removed in Phase 2 auth wiring) */}
-      <Card className="space-y-3 border-dashed border-blue-300 bg-blue-50/40 dark:border-blue-900 dark:bg-blue-950/20">
-        <div className="flex items-center gap-2 text-sm font-bold text-blue-900 dark:text-blue-200">
-          <UserCheck className="h-4 w-4" aria-hidden="true" />
-          Phase 1 preview controls (fake data)
-        </div>
-        <div>
-          <p className="mb-1.5 text-sm text-slate-600 dark:text-slate-400">Preview as role</p>
-          <div className="flex flex-wrap gap-1.5">
-            {roles.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setRole(item.id)}
-                className={`min-h-8 rounded-full px-2.5 text-xs font-semibold ${
-                  role === item.id
-                    ? 'bg-blue-700 text-white'
-                    : 'border border-slate-300 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div>
-          <p className="mb-1.5 text-sm text-slate-600 dark:text-slate-400">Preview list state (Home / Events / Clubs)</p>
-          <div className="flex flex-wrap gap-1.5">
-            {states.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setListViewState(item.id)}
-                className={`min-h-8 rounded-full px-2.5 text-xs font-semibold ${
-                  listViewState === item.id
-                    ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
-                    : 'border border-slate-300 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </Card>
     </div>
   );
 }
 
 export function MyRegistrationsPage() {
-  const { currentUser, registrations, events, listViewState, setListViewState } = useApp();
+  const { currentUser, registrations, events } = useApp();
 
   const myRegs = currentUser
     ? registrations.filter((r) => r.userId === currentUser.id)
@@ -368,11 +339,10 @@ export function MyRegistrationsPage() {
       <PageHeader title="My registrations" subtitle="Track seats, teams and payment approvals." />
 
       <ListStateGuard
-        state={listViewState}
+        state="ready"
         isEmpty={myRegs.length === 0}
         emptyTitle="No registrations yet"
         emptyBody="Pick an upcoming event or workshop to reserve your seat."
-        onRetry={() => setListViewState('ready')}
         emptyAction={
           <Link
             to="/events"
@@ -435,13 +405,13 @@ export function NotificationsPage() {
       {!currentUser ? (
         <Card className="space-y-3">
           <p className="text-base text-slate-600 dark:text-slate-400">
-            Sign in to view your notifications.
+            Complete onboarding to view your notifications.
           </p>
           <Link
             to="/onboarding?next=/notifications"
             className="inline-flex min-h-12 items-center rounded-xl bg-blue-700 px-4 font-semibold text-white"
           >
-            Sign in
+            Set up profile
           </Link>
         </Card>
       ) : notifications.length === 0 ? (
@@ -469,7 +439,7 @@ export function NotificationsPage() {
                   {!item.readAt ? <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-blue-700" /> : null}
                 </div>
                 <p className="mt-1 text-base text-slate-600 dark:text-slate-300">{item.body}</p>
-                <p className="mt-2 text-sm text-slate-500">{formatRelativeTime(item.createdAt)}</p>
+                <p className="mt-2 text-sm text-slate-500">{formatIstTimestamp(item.createdAt)}</p>
               </Card>
             </Link>
           ))}

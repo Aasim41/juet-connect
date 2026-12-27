@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Flag, Lock, MessageSquare, Send, Share2, Trash2 } from 'lucide-react';
+import { CheckCheck, Eye, Flag, Lock, MessageSquare, Send, Share2, Trash2 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../app/store';
-import { formatRelativeTime } from '../lib/dates';
+import { formatIstTimestamp } from '../lib/dates';
 import type { Post } from '../lib/types';
 import { Badge, Card } from './ui/Primitives';
 
@@ -17,16 +17,36 @@ export function PostCard({
   themePrimary?: string;
   themePrimaryText?: string;
 }) {
-  const { showToast, submitReport, currentUser, role, replies, addReply, deleteReply } = useApp();
+  const {
+    showToast,
+    submitReport,
+    currentUser,
+    role,
+    managedClubIds,
+    replies,
+    addReply,
+    deleteReply,
+    readReceipts,
+    markPostRead,
+  } = useApp();
   const navigate = useNavigate();
   const [repliesOpen, setRepliesOpen] = useState(false);
+  const [readsOpen, setReadsOpen] = useState(false);
   const [replyText, setReplyText] = useState('');
   const isDeleted = Boolean(post.deletedAt);
 
   const postReplies = replies.filter((r) => r.postId === post.id);
+  const postReads = readReceipts
+    .filter((r) => r.postId === post.id)
+    .sort((a, b) => b.readAt.localeCompare(a.readAt));
+  const myReadReceipt = currentUser
+    ? postReads.find((r) => r.userId === currentUser.id)
+    : undefined;
+  const canSeeReadRoster =
+    role === 'admin' || (post.clubId !== null && managedClubIds.includes(post.clubId));
 
   const handleShare = () => {
-    const shareUrl = `${window.location.origin}${post.clubId ? `/clubs/${post.hostSlug}` : `/fests/${post.hostSlug}`}`;
+    const shareUrl = `${window.location.origin}/clubs/${post.hostSlug}`;
     const text = `${post.title} — ${post.hostName}\n${shareUrl}`;
     if (navigator.share) {
       void navigator.share({ title: post.title, text, url: shareUrl }).catch(() => {});
@@ -35,6 +55,14 @@ export function PostCard({
     } else {
       showToast('Share link ready.');
     }
+  };
+
+  const handleMarkRead = () => {
+    if (!currentUser) {
+      navigate('/onboarding');
+      return;
+    }
+    markPostRead(post.id);
   };
 
   const handleSendReply = (e: React.FormEvent) => {
@@ -69,13 +97,13 @@ export function PostCard({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
             <Link
-              to={post.clubId ? `/clubs/${post.hostSlug}` : `/fests/${post.hostSlug}`}
+              to={`/clubs/${post.hostSlug}`}
               className="font-semibold text-slate-900 hover:underline dark:text-slate-100"
             >
               {post.hostName}
             </Link>
             <span>•</span>
-            <span>{formatRelativeTime(post.createdAt)}</span>
+            <span>{formatIstTimestamp(post.createdAt)}</span>
             {post.updatedAt ? <span className="italic">(edited)</span> : null}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -90,12 +118,12 @@ export function PostCard({
                   }}
                 >
                   <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                  {post.clubId ? 'Members only' : 'Registrants only'}
+                  Members only
                 </span>
               ) : (
                 <Badge tone="blue">
                   <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                  {post.clubId ? 'Members only' : 'Registrants only'}
+                  Members only
                 </Badge>
               )
             ) : null}
@@ -129,7 +157,39 @@ export function PostCard({
 
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-1.5 dark:border-slate-800">
           <span className="text-xs text-slate-500 dark:text-slate-400">By {post.authorName}</span>
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
+            {!isDeleted ? (
+              myReadReceipt ? (
+                <span
+                  title={`Read ${formatIstTimestamp(myReadReceipt.readAt)}`}
+                  className="font-ui inline-flex min-h-9 items-center gap-1 rounded-lg bg-emerald-50 px-2.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
+                >
+                  <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  Read
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleMarkRead}
+                  className="font-ui inline-flex min-h-9 items-center gap-1 rounded-lg border border-emerald-700/30 bg-emerald-50/70 px-2.5 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 dark:border-emerald-700/50 dark:bg-emerald-950/40 dark:text-emerald-200 dark:hover:bg-emerald-900/50"
+                >
+                  <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  Mark as read
+                </button>
+              )
+            ) : null}
+
+            {canSeeReadRoster && !isDeleted ? (
+              <button
+                type="button"
+                onClick={() => setReadsOpen((prev) => !prev)}
+                className="font-ui inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                Read by ({postReads.length})
+              </button>
+            ) : null}
+
             {!isDeleted ? (
               <button
                 type="button"
@@ -161,7 +221,35 @@ export function PostCard({
           </div>
         </div>
 
-        {/* Threaded replies — replaces scattered WhatsApp Q&A */}
+        {/* Read receipts roster — visible strictly to coordinators/organisers/admins */}
+        {canSeeReadRoster && readsOpen && !isDeleted ? (
+          <div className="mt-2.5 space-y-1.5 rounded-xl border border-slate-200 bg-slate-50/80 p-2.5 text-xs dark:border-slate-800 dark:bg-slate-950/60">
+            <p className="font-bold text-slate-800 dark:text-slate-100">
+              Read confirmations ({postReads.length})
+            </p>
+            {postReads.length > 0 ? (
+              <ul className="divide-y divide-slate-200/70 dark:divide-slate-800">
+                {postReads.map((receipt) => (
+                  <li
+                    key={`${receipt.postId}-${receipt.userId}`}
+                    className="flex flex-wrap items-center justify-between gap-2 py-1.5"
+                  >
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">
+                      {receipt.userName}
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {formatIstTimestamp(receipt.readAt)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-slate-500 dark:text-slate-400">No one has marked this notice as read yet.</p>
+            )}
+          </div>
+        ) : null}
+
+        {/* Threaded replies */}
         {repliesOpen && !isDeleted ? (
           <div className="mt-2.5 space-y-2 rounded-xl border border-slate-200 bg-slate-50/80 p-2.5 dark:border-slate-800 dark:bg-slate-950/60">
             {postReplies.length > 0 ? (
@@ -182,7 +270,7 @@ export function PostCard({
                             <Badge tone="green">{reply.authorRole}</Badge>
                           ) : null}
                           <span className="text-[11px] text-slate-500">
-                            {formatRelativeTime(reply.createdAt)}
+                            {formatIstTimestamp(reply.createdAt)}
                           </span>
                         </div>
                         {canDelete ? (
@@ -215,7 +303,7 @@ export function PostCard({
                 maxLength={800}
                 value={replyText}
                 onChange={(e) => setReplyText(e.target.value)}
-                placeholder={currentUser ? 'Write a reply…' : 'Sign in to reply…'}
+                placeholder={currentUser ? 'Write a reply…' : 'Complete onboarding to reply…'}
                 aria-label="Write a reply"
                 className="min-h-10 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               />

@@ -38,7 +38,6 @@ export interface Profile {
   branch: string | null;
   year: number | null;
   phone: string | null;
-  residence?: string | null;
   isAdmin: boolean;
   isSuspended: boolean;
   onboarded: boolean;
@@ -212,6 +211,13 @@ export interface PostReply {
   authorRole?: 'student' | 'coordinator' | 'organiser' | 'admin';
   body: string;
   createdAt: string;
+}
+
+export interface PostReadReceipt {
+  postId: string;
+  userId: string;
+  userName: string;
+  readAt: string;
 }
 
 export interface AppNotification {

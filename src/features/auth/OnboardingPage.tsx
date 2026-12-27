@@ -6,26 +6,22 @@ import { Button, Card, PageHeader } from '../../components/ui/Primitives';
 import { suggestEnrolmentFromEmail } from '../../lib/enrolment';
 
 const BRANCH_OPTIONS = ['CSE', 'IT', 'ECE', 'ME', 'CE', 'Chemical', 'Other'];
-const RESIDENCE_OPTIONS = ['Hostel (Shastri/Azad/Tagore/Girls)', 'Day scholar', 'Outside guest'];
 
 export function OnboardingPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const nextPath = searchParams.get('next') ?? '/';
-  const { currentUser, clubs, memberships, setRole, updateProfile, joinClub } = useApp();
+  const { currentUser, clubs, memberships, signInWithEmail, updateProfile, joinClub } = useApp();
 
   const [step, setStep] = useState<'signin' | 'details' | 'clubs' | 'consent'>(
     currentUser && !currentUser.onboarded ? 'details' : 'signin',
   );
-  const [emailInput, setEmailInput] = useState(currentUser?.email ?? '251b715@juetguna.in');
+  const [emailInput, setEmailInput] = useState(currentUser?.email ?? '');
   const [fullName, setFullName] = useState(currentUser?.fullName ?? '');
-  const [enrolmentNo, setEnrolmentNo] = useState(
-    currentUser?.enrolmentNo ?? suggestEnrolmentFromEmail('251b715@juetguna.in'),
-  );
+  const [enrolmentNo, setEnrolmentNo] = useState(currentUser?.enrolmentNo ?? '');
   const [branch, setBranch] = useState(currentUser?.branch ?? 'CSE');
   const [year, setYear] = useState(currentUser?.year ?? 1);
   const [phone, setPhone] = useState(currentUser?.phone ?? '');
-  const [residence, setResidence] = useState(currentUser?.residence ?? RESIDENCE_OPTIONS[0]);
   const [selectedClubIds, setSelectedClubIds] = useState<string[]>(() =>
     currentUser
       ? memberships.filter((m) => m.userId === currentUser.id).map((m) => m.clubId)
@@ -39,17 +35,30 @@ export function OnboardingPage() {
 
   const stepIndex = step === 'signin' ? 1 : step === 'details' ? 2 : step === 'clubs' ? 3 : 4;
 
-  const handleGoogleSignIn = (e: React.FormEvent) => {
+  const activeClubs = clubs.filter((c) => c.isActive);
+  const groupedClubs = Array.from(new Set(activeClubs.map((c) => c.parentBody || 'Campus Clubs'))).map(
+    (group) => ({
+      group,
+      items: activeClubs.filter((c) => (c.parentBody || 'Campus Clubs') === group),
+    }),
+  );
+
+  const handleSignIn = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     const trimmed = emailInput.trim().toLowerCase();
-    if (!trimmed || !trimmed.includes('@')) {
+    if (!trimmed || !trimmed.includes('@') || !trimmed.includes('.')) {
       setError('Enter a valid email address.');
       return;
     }
+    const profile = signInWithEmail(trimmed);
     const suggested = suggestEnrolmentFromEmail(trimmed);
+    if (profile.fullName && !fullName) setFullName(profile.fullName);
     if (suggested) setEnrolmentNo(suggested);
-    if (!currentUser) setRole('student');
+    else if (profile.enrolmentNo) setEnrolmentNo(profile.enrolmentNo);
+    if (profile.branch) setBranch(profile.branch);
+    if (profile.year) setYear(profile.year);
+    if (profile.phone) setPhone(profile.phone);
     setStep('details');
   };
 
@@ -65,8 +74,8 @@ export function OnboardingPage() {
       return;
     }
     const cleanPhone = phone.replace(/\D/g, '');
-    if (cleanPhone.length > 0 && cleanPhone.length !== 10) {
-      setError('Enter a valid 10-digit mobile number or leave it blank.');
+    if (cleanPhone.length !== 10) {
+      setError('Enter a valid 10-digit mobile number — phone number is required.');
       return;
     }
     setPhone(cleanPhone);
@@ -91,8 +100,7 @@ export function OnboardingPage() {
       enrolmentNo: enrolmentNo.trim().toUpperCase(),
       branch,
       year,
-      phone: phone.trim(),
-      residence,
+      phone: phone.replace(/\D/g, '').slice(0, 10),
       onboarded: true,
     });
     selectedClubIds.forEach((clubId) => {
@@ -113,7 +121,7 @@ export function OnboardingPage() {
             : step === 'details'
               ? 'Your student details'
               : step === 'clubs'
-                ? 'Pick clubs & wings'
+                ? 'Select clubs & wings'
                 : 'Almost done'
         }
         subtitle={`Step ${stepIndex} of 4 — set up your campus profile once.`}
@@ -142,7 +150,7 @@ export function OnboardingPage() {
 
       {step === 'signin' ? (
         <Card>
-          <form onSubmit={handleGoogleSignIn} className="space-y-3.5">
+          <form onSubmit={handleSignIn} className="space-y-3.5">
             <label className="block space-y-1">
               <span className="text-sm font-semibold">College or guest email *</span>
               <input
@@ -158,11 +166,11 @@ export function OnboardingPage() {
               </span>
             </label>
             <Button type="submit" className="w-full">
-              Continue with Google
+              Continue
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Button>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Password sign-up is disabled for safety. Outside guests can also sign in with Google.
+              Outside guests can also sign in with their email address.
             </p>
           </form>
         </Card>
@@ -176,7 +184,7 @@ export function OnboardingPage() {
                 required
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                placeholder="e.g. Aarav Sharma"
+                placeholder="Enter your full name"
                 className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
               />
             </label>
@@ -227,31 +235,22 @@ export function OnboardingPage() {
             </div>
 
             <label className="block space-y-1">
-              <span className="text-sm font-semibold">Phone number (optional)</span>
+              <span className="text-sm font-semibold">Phone number *</span>
               <input
                 type="tel"
                 inputMode="numeric"
+                required
+                minLength={10}
                 maxLength={10}
+                pattern="\d{10}"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                 placeholder="10-digit mobile number"
                 className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
               />
-            </label>
-
-            <label className="block space-y-1">
-              <span className="text-sm font-semibold">Hostel / Residence</span>
-              <select
-                value={residence}
-                onChange={(e) => setResidence(e.target.value)}
-                className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-2.5 text-sm dark:border-slate-700 dark:bg-slate-900"
-              >
-                {RESIDENCE_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt}
-                  </option>
-                ))}
-              </select>
+              <span className="block text-xs text-slate-500 dark:text-slate-400">
+                Required permanent contact number for event & club coordination.
+              </span>
             </label>
 
             <div className="flex gap-2 pt-1">
@@ -268,26 +267,35 @@ export function OnboardingPage() {
       ) : step === 'clubs' ? (
         <Card className="space-y-3.5">
           <p className="text-xs text-slate-600 dark:text-slate-400">
-            Select the clubs or wings you want notices and internal activities from. You can change this anytime.
+            Select the clubs and wings you are part of so you receive their notices and members-only updates.
           </p>
-          <div className="flex max-h-72 flex-wrap gap-1.5 overflow-y-auto pr-1">
-            {clubs.filter((c) => c.isActive).map((club) => {
-              const selected = selectedClubIds.includes(club.id);
-              return (
-                <button
-                  key={club.id}
-                  type="button"
-                  onClick={() => toggleClub(club.id)}
-                  className={`font-ui min-h-9 rounded-full border px-3 text-xs font-semibold transition-colors ${
-                    selected
-                      ? 'border-blue-700 bg-blue-700 text-white'
-                      : 'border-slate-300 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
-                  }`}
-                >
-                  {club.name}
-                </button>
-              );
-            })}
+          <div className="max-h-80 space-y-3 overflow-y-auto pr-1">
+            {groupedClubs.map(({ group, items }) => (
+              <div key={group} className="space-y-1.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  {group}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {items.map((club) => {
+                    const selected = selectedClubIds.includes(club.id);
+                    return (
+                      <button
+                        key={club.id}
+                        type="button"
+                        onClick={() => toggleClub(club.id)}
+                        className={`font-ui min-h-9 rounded-full border px-3 text-xs font-semibold transition-colors ${
+                          selected
+                            ? 'border-blue-700 bg-blue-700 text-white'
+                            : 'border-slate-300 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+                        }`}
+                      >
+                        {club.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
           <div className="flex gap-2 pt-1">
             <Button variant="secondary" onClick={() => setStep('details')} className="px-3">
@@ -307,7 +315,10 @@ export function OnboardingPage() {
               <div className="space-y-1">
                 <p className="font-bold text-slate-900 dark:text-slate-100">Ready for {fullName || 'Student'}</p>
                 <p className="text-slate-600 dark:text-slate-300">
-                  {enrolmentNo || 'Guest'} • {branch} • Year {year} • {selectedClubIds.length} clubs selected
+                  {enrolmentNo || 'Guest'} • {branch} • Year {year} • +91 {phone}
+                </p>
+                <p className="text-slate-500 dark:text-slate-400">
+                  {selectedClubIds.length} clubs & wings selected
                 </p>
               </div>
             </div>

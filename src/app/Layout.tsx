@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { ArrowLeft, Bell, CalendarDays, Compass, Home, LayoutDashboard, Moon, Sun, User, Users, X } from 'lucide-react';
+import { ArrowLeft, Bell, CalendarDays, Compass, Home, LayoutDashboard, Monitor, Moon, Sun, User, Users, X } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from './store';
 import { AppLogo } from '../components/EntityLogo';
@@ -18,8 +18,9 @@ export function Layout() {
   const {
     isManager,
     unreadCount,
+    themeMode,
     darkMode,
-    toggleDarkMode,
+    cycleThemeMode,
     toast,
     clearToast,
     notificationPromptOpen,
@@ -131,8 +132,9 @@ export function Layout() {
           <div className="flex items-center gap-0.5">
             <button
               type="button"
-              onClick={toggleDarkMode}
-              aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+              onClick={cycleThemeMode}
+              aria-label={`Theme: ${themeMode === 'system' ? 'System' : themeMode === 'dark' ? 'Dark' : 'Light'} (tap to switch)`}
+              title={`Theme: ${themeMode === 'system' ? 'Follow phone' : themeMode}`}
               className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ${
                 activeWorld
                   ? 'hover:bg-white/10'
@@ -140,7 +142,13 @@ export function Layout() {
               }`}
               style={activeWorld ? { color: activeWorld.accent } : undefined}
             >
-              {darkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+              {themeMode === 'system' ? (
+                <Monitor className="h-5 w-5" />
+              ) : darkMode ? (
+                <Sun className="h-5 w-5" />
+              ) : (
+                <Moon className="h-5 w-5" />
+              )}
             </button>
 
             <Link

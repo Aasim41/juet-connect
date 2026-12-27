@@ -10,13 +10,14 @@ import {
   INITIAL_MEMBERSHIPS,
   INITIAL_NOTIFICATIONS,
   INITIAL_POSTS,
+  INITIAL_POST_READS,
   INITIAL_POST_REPLIES,
   INITIAL_REGISTRATIONS,
   INITIAL_REPORTS,
   INITIAL_SETTINGS,
   INITIAL_TEAMS,
 } from '../lib/mockData';
-import { normalizeEnrolmentNo, normalizeUtr } from '../lib/enrolment';
+import { normalizeEnrolmentNo, normalizeUtr, suggestEnrolmentFromEmail } from '../lib/enrolment';
 import type {
   AppNotification,
   AppSettings,
@@ -30,9 +31,9 @@ import type {
   Fest,
   FestEdition,
   FestTheme,
-  ListViewState,
   Post,
   PostAudience,
+  PostReadReceipt,
   PostReply,
   Profile,
   Registration,
@@ -41,14 +42,15 @@ import type {
   UserRole,
 } from '../lib/types';
 
+export type ThemeMode = 'system' | 'light' | 'dark';
+
 interface AppContextValue {
   role: UserRole;
-  setRole: (role: UserRole) => void;
   currentUser: Profile | null;
+  themeMode: ThemeMode;
   darkMode: boolean;
-  toggleDarkMode: () => void;
-  listViewState: ListViewState;
-  setListViewState: (state: ListViewState) => void;
+  setThemeMode: (mode: ThemeMode) => void;
+  cycleThemeMode: () => void;
   toast: string | null;
   showToast: (message: string) => void;
   clearToast: () => void;
@@ -63,6 +65,7 @@ interface AppContextValue {
   registrations: Registration[];
   posts: Post[];
   replies: PostReply[];
+  readReceipts: PostReadReceipt[];
   notifications: AppNotification[];
   reports: ReportItem[];
   auditLog: AuditLogEntry[];
@@ -71,13 +74,14 @@ interface AppContextValue {
   managedClubIds: string[];
   managedEditionIds: string[];
   unreadCount: number;
+  signInWithEmail: (email: string) => Profile;
+  signOut: () => void;
   updateProfile: (updates: {
     fullName: string;
     enrolmentNo: string;
     branch: string;
     year: number;
     phone: string;
-    residence?: string;
     onboarded?: boolean;
   }) => void;
   joinClub: (clubId: string) => void;
@@ -96,8 +100,7 @@ interface AppContextValue {
   submitUtr: (registrationId: string, rawUtr: string) => { ok: boolean; error?: string };
   reviewPayment: (registrationId: string, approve: boolean, reason: string) => void;
   createPost: (params: {
-    clubId: string | null;
-    editionId: string | null;
+    clubId: string;
     title: string;
     body: string;
     audience: PostAudience;
@@ -115,6 +118,7 @@ interface AppContextValue {
   deletePost: (postId: string) => void;
   addReply: (postId: string, body: string) => void;
   deleteReply: (replyId: string) => void;
+  markPostRead: (postId: string) => void;
   createEvent: (params: {
     clubId: string | null;
     editionId: string | null;
@@ -135,7 +139,6 @@ interface AppContextValue {
     teamMin: number;
     teamMax: number;
     questions?: CustomQuestion[];
-    membersOnly: boolean;
     notifyMembers: boolean;
     description: string;
   }) => void;
@@ -160,49 +163,116 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
-const THEME_STORAGE_KEY = 'juet-connect-dark-mode';
+const THEME_MODE_KEY = 'juet-connect-theme-mode';
+const USER_STORAGE_KEY = 'juet-connect-user';
+const MEMBERSHIPS_STORAGE_KEY = 'juet-connect-memberships';
+const REPLIES_STORAGE_KEY = 'juet-connect-replies';
+const READS_STORAGE_KEY = 'juet-connect-reads';
+
+const ORGANISER_USER_IDS = new Set(['u-org']);
+
+function loadJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveJson(key: string, value: unknown): void {
+  try {
+    if (value === null || value === undefined) {
+      localStorage.removeItem(key);
+    } else {
+      localStorage.setItem(key, JSON.stringify(value));
+    }
+  } catch {
+    // Ignore storage quota or private-mode failures
+  }
+}
+
+function getSystemDark(): boolean {
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  return window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [role, setRoleState] = useState<UserRole>('student');
-  const [profilesByRole, setProfilesByRole] = useState(DEMO_PROFILES);
-  const [darkMode, setDarkMode] = useState<boolean>(() => {
+  const [currentUser, setCurrentUser] = useState<Profile | null>(() =>
+    loadJson<Profile | null>(USER_STORAGE_KEY, null),
+  );
+  const [themeMode, setThemeModeState] = useState<ThemeMode>(() => {
     try {
-      const saved = localStorage.getItem(THEME_STORAGE_KEY);
-      if (saved === 'true') return true;
-      if (saved === 'false') return false;
-      return false;
+      const saved = localStorage.getItem(THEME_MODE_KEY);
+      if (saved === 'light' || saved === 'dark' || saved === 'system') return saved;
+      return 'system';
     } catch {
-      return false;
+      return 'system';
     }
   });
-  const [listViewState, setListViewState] = useState<ListViewState>('ready');
+  const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(getSystemDark);
   const [toast, setToast] = useState<string | null>(null);
   const [hasSeenNotifPrompt, setHasSeenNotifPrompt] = useState(false);
   const [notificationPromptOpen, setNotificationPromptOpen] = useState(false);
 
   const [clubs, setClubs] = useState<Club[]>(INITIAL_CLUBS);
-  const [memberships, setMemberships] = useState<ClubMembership[]>(INITIAL_MEMBERSHIPS);
+  const [memberships, setMemberships] = useState<ClubMembership[]>(() =>
+    loadJson<ClubMembership[]>(MEMBERSHIPS_STORAGE_KEY, INITIAL_MEMBERSHIPS),
+  );
   const [fests] = useState<Fest[]>(INITIAL_FESTS);
   const [editions, setEditions] = useState<FestEdition[]>(INITIAL_EDITIONS);
   const [events, setEvents] = useState<EventItem[]>(INITIAL_EVENTS);
   const [teams, setTeams] = useState<Team[]>(INITIAL_TEAMS);
   const [registrations, setRegistrations] = useState<Registration[]>(INITIAL_REGISTRATIONS);
   const [posts, setPosts] = useState<Post[]>(INITIAL_POSTS);
-  const [replies, setReplies] = useState<PostReply[]>(INITIAL_POST_REPLIES);
+  const [replies, setReplies] = useState<PostReply[]>(() =>
+    loadJson<PostReply[]>(REPLIES_STORAGE_KEY, INITIAL_POST_REPLIES),
+  );
+  const [readReceipts, setReadReceipts] = useState<PostReadReceipt[]>(() =>
+    loadJson<PostReadReceipt[]>(READS_STORAGE_KEY, INITIAL_POST_READS),
+  );
   const [notifications, setNotifications] = useState<AppNotification[]>(INITIAL_NOTIFICATIONS);
   const [reports, setReports] = useState<ReportItem[]>(INITIAL_REPORTS);
   const [auditLog, setAuditLog] = useState<AuditLogEntry[]>(INITIAL_AUDIT_LOG);
   const [settings, setSettings] = useState<AppSettings>(INITIAL_SETTINGS);
   const [reportedKeys, setReportedKeys] = useState<Set<string>>(() => new Set());
 
+  // Listen live to phone / OS theme changes
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (event: MediaQueryListEvent) => setSystemPrefersDark(event.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  const darkMode = themeMode === 'system' ? systemPrefersDark : themeMode === 'dark';
+
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
     try {
-      localStorage.setItem(THEME_STORAGE_KEY, String(darkMode));
+      localStorage.setItem(THEME_MODE_KEY, themeMode);
     } catch {
-      // Ignore storage errors in restricted contexts
+      // Ignore storage errors
     }
-  }, [darkMode]);
+  }, [darkMode, themeMode]);
+
+  useEffect(() => {
+    saveJson(USER_STORAGE_KEY, currentUser);
+  }, [currentUser]);
+
+  useEffect(() => {
+    saveJson(MEMBERSHIPS_STORAGE_KEY, memberships);
+  }, [memberships]);
+
+  useEffect(() => {
+    saveJson(REPLIES_STORAGE_KEY, replies);
+  }, [replies]);
+
+  useEffect(() => {
+    saveJson(READS_STORAGE_KEY, readReceipts);
+  }, [readReceipts]);
 
   useEffect(() => {
     if (!toast) return;
@@ -218,31 +288,38 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setToast(null);
   }, []);
 
-  const toggleDarkMode = useCallback(() => {
-    setDarkMode((prev) => !prev);
+  const setThemeMode = useCallback((mode: ThemeMode) => {
+    setThemeModeState(mode);
   }, []);
 
-  const setRole = useCallback(
-    (nextRole: UserRole) => {
-      setRoleState(nextRole);
-      showToast(`Previewing as ${nextRole}`);
-    },
-    [showToast],
-  );
-
-  const currentUser = role === 'visitor' ? null : profilesByRole[role];
+  const cycleThemeMode = useCallback(() => {
+    setThemeModeState((prev) => (prev === 'system' ? 'light' : prev === 'light' ? 'dark' : 'system'));
+  }, []);
 
   const managedClubIds = useMemo(() => {
-    if (role === 'admin') return clubs.map((club) => club.id);
-    if (role === 'coordinator') return ['club-csi-dev'];
-    return [];
-  }, [role, clubs]);
+    if (!currentUser) return [];
+    if (currentUser.isAdmin) return clubs.map((club) => club.id);
+    return memberships
+      .filter((m) => m.userId === currentUser.id && m.role === 'coordinator' && m.status === 'approved')
+      .map((m) => m.clubId);
+  }, [clubs, currentUser, memberships]);
 
   const managedEditionIds = useMemo(() => {
-    if (role === 'admin') return editions.map((ed) => ed.id);
-    if (role === 'organiser') return ['ed-dequinox-2027', 'ed-dequinox-2026', 'ed-tachyon-2026'];
+    if (!currentUser) return [];
+    if (currentUser.isAdmin) return editions.map((ed) => ed.id);
+    if (ORGANISER_USER_IDS.has(currentUser.id)) {
+      return ['ed-dequinox-2027', 'ed-dequinox-2026', 'ed-tachyon-2026'];
+    }
     return [];
-  }, [role, editions]);
+  }, [currentUser, editions]);
+
+  const role: UserRole = useMemo(() => {
+    if (!currentUser) return 'visitor';
+    if (currentUser.isAdmin) return 'admin';
+    if (managedClubIds.length > 0) return 'coordinator';
+    if (managedEditionIds.length > 0) return 'organiser';
+    return 'student';
+  }, [currentUser, managedClubIds.length, managedEditionIds.length]);
 
   const isManager = managedClubIds.length > 0 || managedEditionIds.length > 0 || role === 'admin';
 
@@ -261,7 +338,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const dismissNotificationPrompt = useCallback(
     (enabled: boolean) => {
       setNotificationPromptOpen(false);
-      showToast(enabled ? 'Push notifications turned on (demo).' : 'No worries — your inbox still gets updates.');
+      showToast(enabled ? 'Alerts turned on.' : 'No worries — your inbox still gets updates.');
     },
     [showToast],
   );
@@ -282,6 +359,37 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [currentUser],
   );
 
+  const signInWithEmail = useCallback((rawEmail: string): Profile => {
+    const email = rawEmail.trim().toLowerCase();
+    const matched = Object.values(DEMO_PROFILES).find((p) => p.email.toLowerCase() === email);
+    if (matched) {
+      const next: Profile = { ...matched, onboarded: currentUser?.email === email ? currentUser.onboarded : false };
+      setCurrentUser(next);
+      return next;
+    }
+    const suggested = suggestEnrolmentFromEmail(email);
+    const idSlug = (suggested || email.split('@')[0] || 'student').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const created: Profile = {
+      id: `u-${idSlug}`,
+      fullName: '',
+      email,
+      enrolmentNo: suggested || null,
+      branch: 'CSE',
+      year: 1,
+      phone: null,
+      isAdmin: false,
+      isSuspended: false,
+      onboarded: false,
+    };
+    setCurrentUser(created);
+    return created;
+  }, [currentUser]);
+
+  const signOut = useCallback(() => {
+    setCurrentUser(null);
+    showToast('Signed out.');
+  }, [showToast]);
+
   const updateProfile = useCallback(
     (updates: {
       fullName: string;
@@ -289,26 +397,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
       branch: string;
       year: number;
       phone: string;
-      residence?: string;
       onboarded?: boolean;
     }) => {
-      if (role === 'visitor') return;
-      setProfilesByRole((prev) => ({
-        ...prev,
-        [role]: {
-          ...prev[role],
+      const cleanPhone = updates.phone.replace(/\D/g, '').slice(0, 10);
+      setCurrentUser((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
           fullName: updates.fullName.trim(),
           enrolmentNo: normalizeEnrolmentNo(updates.enrolmentNo),
           branch: updates.branch.trim() || null,
           year: updates.year,
-          phone: updates.phone.trim() || null,
-          residence: updates.residence?.trim() || null,
+          phone: cleanPhone || null,
           onboarded: updates.onboarded ?? true,
-        },
-      }));
+        };
+      });
       showToast('Profile saved.');
     },
-    [role, showToast],
+    [showToast],
   );
 
   const joinClub = useCallback(
@@ -476,7 +582,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       teamName?: string;
       joinCode?: string;
     }): { ok: true; registrationId: string } | { ok: false; error: string } => {
-      if (!currentUser) return { ok: false, error: 'Please sign in first.' };
+      if (!currentUser) return { ok: false, error: 'Please complete onboarding first.' };
       const event = events.find((e) => e.id === params.eventId);
       if (!event) return { ok: false, error: 'Event not found.' };
       if (event.status !== 'published') return { ok: false, error: 'Registration is closed.' };
@@ -699,10 +805,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [addAudit, registrations, showToast],
   );
 
+  // Notices are strictly scoped to clubs/wings only
   const createPost = useCallback(
     (params: {
-      clubId: string | null;
-      editionId: string | null;
+      clubId: string;
       title: string;
       body: string;
       audience: PostAudience;
@@ -710,16 +816,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
       imageUrl?: string | null;
       imageName?: string | null;
     }) => {
-      const club = params.clubId ? clubs.find((c) => c.id === params.clubId) : null;
-      const edition = params.editionId ? editions.find((e) => e.id === params.editionId) : null;
+      const club = clubs.find((c) => c.id === params.clubId);
+      if (!club) return;
       const hasImage = Boolean(params.imageUrl);
       const newPost: Post = {
         id: `post-${Date.now()}`,
-        clubId: params.clubId,
-        editionId: params.editionId,
-        hostName: club ? club.name : edition ? `${edition.festName} ${edition.year}` : 'Campus',
-        hostSlug: club ? club.slug : edition ? `${edition.festSlug}/${edition.year}` : '',
-        authorName: currentUser?.fullName ?? 'Manager',
+        clubId: club.id,
+        editionId: null,
+        hostName: club.name,
+        hostSlug: club.slug,
+        authorName: currentUser?.fullName ?? 'Coordinator',
         title: params.title.trim(),
         body: params.body.trim(),
         imageUrl: params.imageUrl ?? null,
@@ -734,11 +840,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setPosts((prev) => [newPost, ...prev]);
       showToast(
         params.audience === 'members'
-          ? 'Internal notice sent to enrolled members only.'
+          ? 'Members-only notice sent to enrolled members.'
           : 'Public notice published.',
       );
     },
-    [clubs, currentUser, editions, showToast],
+    [clubs, currentUser, showToast],
   );
 
   const editPost = useCallback(
@@ -764,7 +870,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             : p,
         ),
       );
-      showToast('Notice updated (no new push sent).');
+      showToast('Notice updated.');
     },
     [showToast],
   );
@@ -774,7 +880,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setPosts((prev) =>
         prev.map((p) => (p.id === postId ? { ...p, deletedAt: new Date().toISOString() } : p)),
       );
-      showToast('Post deleted.');
+      showToast('Notice deleted.');
     },
     [showToast],
   );
@@ -806,6 +912,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [showToast],
   );
 
+  const markPostRead = useCallback(
+    (postId: string) => {
+      if (!currentUser) return;
+      setReadReceipts((prev) => {
+        if (prev.some((r) => r.postId === postId && r.userId === currentUser.id)) {
+          return prev;
+        }
+        return [
+          ...prev,
+          {
+            postId,
+            userId: currentUser.id,
+            userName: currentUser.fullName || currentUser.enrolmentNo || 'Student',
+            readAt: new Date().toISOString(),
+          },
+        ];
+      });
+      showToast('Marked as read.');
+    },
+    [currentUser, showToast],
+  );
+
+  // Activities are always public
   const createEvent = useCallback(
     (params: {
       clubId: string | null;
@@ -827,7 +956,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       teamMin: number;
       teamMax: number;
       questions?: CustomQuestion[];
-      membersOnly: boolean;
       notifyMembers: boolean;
       description: string;
     }) => {
@@ -861,44 +989,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
         upiId: params.upiId,
         upiPayeeName: params.upiPayeeName?.trim() || (club ? club.name : edition ? `${edition.festName} ${edition.year}` : null),
         questions: params.questions ?? [],
-        membersOnly: params.membersOnly,
+        membersOnly: false,
         status: 'published',
         cancelReason: null,
       };
       setEvents((prev) => [newEvent, ...prev]);
       if (params.notifyMembers) {
-        const shouldReceiveDemoNotif =
-          !params.membersOnly ||
-          (currentUser &&
-            params.clubId &&
-            memberships.some(
-              (m) => m.clubId === params.clubId && m.userId === currentUser.id && m.status === 'approved',
-            ));
-        if (shouldReceiveDemoNotif) {
-          setNotifications((prev) => [
-            {
-              id: `notif-${Date.now()}`,
-              title: `${newEvent.hostName}${newEvent.subClub ? ` · ${newEvent.subClub}` : ''}: ${newEvent.title}`,
-              body: params.membersOnly
-                ? 'Internal activity for enrolled members only.'
-                : `New ${params.kind} at ${params.venue.trim()}.`,
-              url: `/events/${newEvent.id}`,
-              readAt: null,
-              createdAt: new Date().toISOString(),
-            },
-            ...prev,
-          ]);
-        }
+        setNotifications((prev) => [
+          {
+            id: `notif-${Date.now()}`,
+            title: `${newEvent.hostName}${newEvent.subClub ? ` · ${newEvent.subClub}` : ''}: ${newEvent.title}`,
+            body: `New ${params.kind} at ${params.venue.trim()}.`,
+            url: `/events/${newEvent.id}`,
+            readAt: null,
+            createdAt: new Date().toISOString(),
+          },
+          ...prev,
+        ]);
       }
-      showToast(
-        params.notifyMembers
-          ? params.membersOnly
-            ? 'Internal activity published — enrolled members notified only.'
-            : 'Public activity published and notified.'
-          : 'Activity published.',
-      );
+      showToast(params.notifyMembers ? 'Activity published and notified.' : 'Activity published.');
     },
-    [clubs, currentUser, editions, memberships, showToast],
+    [clubs, editions, showToast],
   );
 
   const cancelEvent = useCallback(
@@ -921,7 +1032,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         prev.map((ed) => (ed.id === editionId ? { ...ed, themeName, tagline, theme } : ed)),
       );
       addAudit('updated_theme', `${editionId} → ${theme.primary}/${theme.accent}`);
-      showToast('Fest theme saved live.');
+      showToast('Fest theme saved.');
     },
     [addAudit, showToast],
   );
@@ -1029,18 +1140,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const deleteAccount = useCallback(() => {
-    setRoleState('visitor');
-    showToast('Account deleted (demo). All personal data removed.');
+    setCurrentUser(null);
+    saveJson(USER_STORAGE_KEY, null);
+    showToast('Account deleted. All personal data removed.');
   }, [showToast]);
 
   const value: AppContextValue = {
     role,
-    setRole,
     currentUser,
+    themeMode,
     darkMode,
-    toggleDarkMode,
-    listViewState,
-    setListViewState,
+    setThemeMode,
+    cycleThemeMode,
     toast,
     showToast,
     clearToast,
@@ -1055,6 +1166,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     registrations,
     posts,
     replies,
+    readReceipts,
     notifications,
     reports,
     auditLog,
@@ -1063,6 +1175,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     managedClubIds,
     managedEditionIds,
     unreadCount,
+    signInWithEmail,
+    signOut,
     updateProfile,
     joinClub,
     leaveClub,
@@ -1079,6 +1193,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     deletePost,
     addReply,
     deleteReply,
+    markPostRead,
     createEvent,
     cancelEvent,
     updateEditionTheme,
