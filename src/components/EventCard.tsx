@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Calendar, MapPin, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { getEventKindAccent } from '../lib/categoryColors';
 import { formatIstDateTime, formatPaise } from '../lib/dates';
 import type { EventItem } from '../lib/types';
 import { EventPosterIcon } from './EventPosterIcon';
@@ -27,6 +28,7 @@ export function EventCard({
   const isTeam = event.teamMax > 1;
   const isPastEvent = isArchivedEdition || new Date(event.endsAt).getTime() < nowMs;
   const themed = Boolean(themePrimary);
+  const kindAccent = getEventKindAccent(event.kind);
 
   return (
     <Link to={`/events/${event.id}`} className="block focus-visible:rounded-2xl">
@@ -39,10 +41,16 @@ export function EventCard({
         className={themed ? 'rounded-2xl border' : ''}
       >
         <Card
-          className={`transition-colors ${
-            themed ? 'border-transparent shadow-none' : 'hover:border-blue-300 dark:hover:border-blue-800'
+          className={`relative overflow-hidden transition-colors ${
+            themed ? 'border-transparent shadow-none' : 'pl-5 hover:-translate-y-0.5'
           }`}
         >
+          {!themed ? (
+            <span
+              className={`absolute inset-y-0 left-0 w-1 ${kindAccent.stripClass}`}
+              aria-hidden="true"
+            />
+          ) : null}
           <div className="flex gap-3">
             {event.bannerUrl ? (
               <img
@@ -52,9 +60,9 @@ export function EventCard({
               />
             ) : (
               <div
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-white shadow-sm"
                 style={{
-                  backgroundColor: themePrimary ?? event.posterColor,
+                  background: themePrimary ?? kindAccent.headerGradient,
                   color: themePrimaryText ?? '#ffffff',
                 }}
                 aria-hidden="true"

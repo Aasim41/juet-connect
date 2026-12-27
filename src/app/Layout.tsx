@@ -177,7 +177,7 @@ export function Layout() {
             >
               <Bell className="h-5 w-5" aria-hidden="true" />
               {unreadCount > 0 ? (
-                <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-700 px-1 text-[10px] font-bold text-white">
+                <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#b84a27] px-1 text-[10px] font-bold text-white shadow-sm">
                   {unreadCount}
                 </span>
               ) : null}
@@ -279,16 +279,13 @@ export function Layout() {
                 >
                   {({ isActive }) => (
                     <>
-                      {isActive ? (
-                        <span
-                          aria-hidden="true"
-                          className={`absolute top-0 h-0.5 w-10 rounded-full ${
-                            activeWorld ? '' : 'bg-blue-700 dark:bg-blue-400'
-                          }`}
-                          style={activeWorld ? { backgroundColor: activeWorld.accent } : undefined}
-                        />
-                      ) : null}
-                      <Icon className="h-5 w-5" aria-hidden="true" />
+                      <span
+                        className={`inline-flex h-8 w-12 items-center justify-center rounded-full transition-colors ${
+                          isActive && !activeWorld ? 'nav-active-pill' : ''
+                        }`}
+                      >
+                        <Icon className="h-5 w-5" aria-hidden="true" />
+                      </span>
                       <span className="truncate">{item.label}</span>
                     </>
                   )}

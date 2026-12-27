@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ArrowRight, CalendarDays } from 'lucide-react';
+import { Archive, ArrowRight, CalendarDays, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../app/store';
 import { EventCard } from '../../components/EventCard';
@@ -9,7 +9,7 @@ import { usePageEntrance } from '../../lib/animations';
 import { formatCountdownLabel } from '../../lib/dates';
 
 export function HomePage() {
-  const { editions, events, posts, registrations, memberships, managedClubIds, currentUser, role } =
+  const { editions, events, clubs, posts, registrations, memberships, managedClubIds, currentUser, role } =
     useApp();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [nowMs] = useState(() => Date.now());
@@ -19,6 +19,8 @@ export function HomePage() {
     editions
       .filter((ed) => ed.status === 'published')
       .sort((a, b) => a.startsOn.localeCompare(b.startsOn))[0] ?? null;
+
+  const archivedCount = editions.filter((ed) => ed.status === 'archived').length;
 
   const myClubIds = new Set(
     currentUser
@@ -60,7 +62,7 @@ export function HomePage() {
 
   return (
     <div ref={rootRef} className="space-y-6">
-      {/* Full-bleed hero with real JUET campus photo, diffused ambient wash & layered glass fest spotlight */}
+      {/* Full-bleed hero with rich forest/ochre/terracotta ambient wash & layered glass fest spotlight */}
       <section data-anim="hero" className="hero-full-bleed text-white">
         <img
           src="/tachyon/about-1.jpeg"
@@ -69,13 +71,14 @@ export function HomePage() {
         />
         <div className="hero-ambient-scrim relative px-4 pb-6 pt-8 sm:px-6 sm:pb-8 sm:pt-10">
           <div className="space-y-2">
-            <span className="glass-chip type-overline inline-flex items-center gap-2 rounded-full px-3 py-1 text-amber-100">
+            <span className="glass-chip type-overline inline-flex items-center gap-2 rounded-full px-3 py-1 text-[#f7dca4]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#e2b04b]" aria-hidden="true" />
               JUET Guna • Campus Hub
             </span>
             <h1 className="type-display text-white">
               {firstName ? `Hi, ${firstName}` : 'JUET Connect'}
             </h1>
-            <p className="type-body-sm max-w-md text-stone-200">
+            <p className="type-body-sm max-w-md text-[#ece5d8]">
               Fests, clubs, wings and verified campus notices — organised in one place.
             </p>
           </div>
@@ -87,22 +90,22 @@ export function HomePage() {
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="type-overline rounded-full bg-amber-100 px-2.5 py-1 text-stone-900">
+                  <span className="type-overline rounded-full bg-[#f5d590] px-2.5 py-1 text-[#2c1c05]">
                     {featuredEdition.themeName}
                   </span>
-                  <span className="font-mono-tech glass-chip rounded-full px-2.5 py-1 text-[11px] font-semibold text-white">
+                  <span className="font-mono-tech rounded-full border border-[#f2b59d]/40 bg-[#b84a27]/45 px-2.5 py-1 text-[11px] font-semibold text-[#ffe8de]">
                     {formatCountdownLabel(featuredEdition.startsOn, nowMs)}
                   </span>
                 </div>
-                <CalendarDays className="h-4 w-4 text-amber-100/90" aria-hidden="true" />
+                <CalendarDays className="h-4 w-4 text-[#f5d590]" aria-hidden="true" />
               </div>
 
               <h2 className="type-title mt-3 text-white sm:text-2xl">
                 {featuredEdition.festName} {featuredEdition.year}
               </h2>
-              <p className="type-body-sm mt-1 text-stone-200">{featuredEdition.tagline}</p>
+              <p className="type-body-sm mt-1 text-[#ede6da]">{featuredEdition.tagline}</p>
 
-              <div className="font-ui mt-4 inline-flex items-center gap-2 text-sm font-bold text-amber-100">
+              <div className="font-ui mt-4 inline-flex items-center gap-2 rounded-full bg-[#f5d590]/20 px-3.5 py-1.5 text-sm font-bold text-[#fae4b3]">
                 <span>View details</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </div>
@@ -111,19 +114,55 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Visual hierarchy: Overline section bar + 8pt spacing cadence */}
+      {/* Color-coded quick discovery strip on 8pt grid */}
+      <section aria-label="Explore campus" data-anim="stagger" className="grid grid-cols-3 gap-2.5 sm:gap-4">
+        <Link
+          to="/events"
+          className="card-interactive group relative overflow-hidden rounded-2xl border border-[#b84a27]/25 bg-[#f6e1d9]/80 p-3 text-[#752811] shadow-sm dark:border-[#e07b55]/30 dark:bg-[#331c15]/90 dark:text-[#f5c0aa] sm:p-4"
+        >
+          <span className="absolute inset-x-0 top-0 h-1 bg-[#b84a27] dark:bg-[#e07b55]" aria-hidden="true" />
+          <CalendarDays className="h-5 w-5 text-[#b84a27] dark:text-[#e07b55]" aria-hidden="true" />
+          <p className="font-ui mt-2 text-sm font-bold leading-tight">Events</p>
+          <p className="type-caption mt-0.5 opacity-80">{editions.filter((e) => e.status === 'published').length} fests</p>
+        </Link>
+
+        <Link
+          to="/clubs"
+          className="card-interactive group relative overflow-hidden rounded-2xl border border-[#215e5d]/25 bg-[#d9ebe9]/80 p-3 text-[#143d3c] shadow-sm dark:border-[#5ea8a5]/30 dark:bg-[#152e2d]/90 dark:text-[#b2e0dd] sm:p-4"
+        >
+          <span className="absolute inset-x-0 top-0 h-1 bg-[#215e5d] dark:bg-[#5ea8a5]" aria-hidden="true" />
+          <Users className="h-5 w-5 text-[#215e5d] dark:text-[#5ea8a5]" aria-hidden="true" />
+          <p className="font-ui mt-2 text-sm font-bold leading-tight">Clubs</p>
+          <p className="type-caption mt-0.5 opacity-80">{clubs.length} bodies</p>
+        </Link>
+
+        <Link
+          to="/archive"
+          className="card-interactive group relative overflow-hidden rounded-2xl border border-[#7a2238]/25 bg-[#f1dce2]/80 p-3 text-[#571425] shadow-sm dark:border-[#c9617a]/30 dark:bg-[#32161e]/90 dark:text-[#edb6c4] sm:p-4"
+        >
+          <span className="absolute inset-x-0 top-0 h-1 bg-[#7a2238] dark:bg-[#c9617a]" aria-hidden="true" />
+          <Archive className="h-5 w-5 text-[#7a2238] dark:text-[#c9617a]" aria-hidden="true" />
+          <p className="font-ui mt-2 text-sm font-bold leading-tight">Archive</p>
+          <p className="type-caption mt-0.5 opacity-80">{archivedCount} past</p>
+        </Link>
+      </section>
+
+      {/* Registered events */}
       {currentUser && myRegisteredItems.length > 0 ? (
         <section aria-labelledby="registered-heading" className="space-y-4" data-anim="card">
           <div className="flex items-end justify-between border-b border-slate-200/80 pb-2 dark:border-slate-800/80">
-            <div className="space-y-1">
-              <p className="type-overline text-blue-700 dark:text-blue-300">Your schedule</p>
-              <h2 id="registered-heading" className="type-title text-slate-900 dark:text-slate-50">
-                Registered events
-              </h2>
+            <div className="flex items-center gap-2.5">
+              <span className="h-7 w-1 rounded-full bg-[#b84a27] dark:bg-[#e07b55]" aria-hidden="true" />
+              <div className="space-y-0.5">
+                <p className="type-overline text-[#9e3c1d] dark:text-[#e89575]">Your schedule</p>
+                <h2 id="registered-heading" className="type-title text-slate-900 dark:text-slate-50">
+                  Registered events
+                </h2>
+              </div>
             </div>
             <Link
               to="/me/registrations"
-              className="font-ui text-xs font-semibold text-blue-700 hover:underline dark:text-blue-400"
+              className="font-ui rounded-full bg-[#f6e1d9] px-3 py-1 text-xs font-semibold text-[#842f15] hover:opacity-90 dark:bg-[#3d2118] dark:text-[#f2b59d]"
             >
               See all
             </Link>
@@ -144,15 +183,18 @@ export function HomePage() {
       {/* Latest club & wing notices */}
       <section aria-labelledby="posts-heading" className="space-y-4" data-anim="card">
         <div className="flex items-end justify-between border-b border-slate-200/80 pb-2 dark:border-slate-800/80">
-          <div className="space-y-1">
-            <p className="type-overline text-blue-700 dark:text-blue-300">Clubs & wings</p>
-            <h2 id="posts-heading" className="type-title text-slate-900 dark:text-slate-50">
-              Latest notices
-            </h2>
+          <div className="flex items-center gap-2.5">
+            <span className="h-7 w-1 rounded-full bg-[#1b4d3e] dark:bg-[#52997c]" aria-hidden="true" />
+            <div className="space-y-0.5">
+              <p className="type-overline text-[#1b4d3e] dark:text-[#78be9f]">Clubs & wings</p>
+              <h2 id="posts-heading" className="type-title text-slate-900 dark:text-slate-50">
+                Latest notices
+              </h2>
+            </div>
           </div>
           <Link
             to="/clubs"
-            className="font-ui text-xs font-semibold text-blue-700 hover:underline dark:text-blue-400"
+            className="font-ui rounded-full bg-[#dfece5] px-3 py-1 text-xs font-semibold text-[#143d30] hover:opacity-90 dark:bg-[#19332a] dark:text-[#b4decb]"
           >
             All clubs
           </Link>
@@ -166,7 +208,7 @@ export function HomePage() {
           emptyAction={
             <Link
               to="/clubs"
-              className="font-ui inline-flex min-h-12 items-center rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white"
+              className="btn-forest font-ui inline-flex min-h-12 items-center rounded-xl px-4 text-sm font-semibold text-white"
             >
               Explore clubs
             </Link>

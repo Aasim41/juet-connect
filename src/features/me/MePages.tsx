@@ -81,25 +81,32 @@ export function MePage() {
         </Card>
       ) : (
         <>
-          {/* Profile card */}
-          <Card className="space-y-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="text-xl font-bold">{currentUser.fullName}</h2>
-                <p className="text-base text-slate-600 dark:text-slate-400">{currentUser.email}</p>
-                {currentUser.phone ? (
-                  <p className="text-sm text-slate-500 dark:text-slate-400">+91 {currentUser.phone}</p>
-                ) : null}
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {currentUser.enrolmentNo ? <Badge tone="blue">{currentUser.enrolmentNo}</Badge> : null}
-                  {currentUser.branch ? <Badge tone="neutral">{currentUser.branch}</Badge> : null}
-                  {currentUser.year ? <Badge tone="neutral">Year {currentUser.year}</Badge> : null}
-                  {role !== 'student' ? <Badge tone="slate">{role}</Badge> : null}
+          {/* Rich editorial profile banner */}
+          <Card className="overflow-hidden p-0">
+            <div className="profile-hero-banner p-4 text-white sm:p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div
+                    className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/25 bg-white/15 font-editorial text-xl font-bold text-[#fae4b3] backdrop-blur"
+                    aria-hidden="true"
+                  >
+                    {currentUser.fullName
+                      .trim()
+                      .split(/\s+/)
+                      .map((p) => p[0]?.toUpperCase() ?? '')
+                      .join('')
+                      .slice(0, 2) || 'JC'}
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="font-editorial truncate text-xl font-bold text-white">{currentUser.fullName}</h2>
+                    <p className="truncate text-xs text-stone-200">{currentUser.email}</p>
+                    {currentUser.phone ? (
+                      <p className="mt-0.5 text-xs text-[#f5d590]">+91 {currentUser.phone}</p>
+                    ) : null}
+                  </div>
                 </div>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="secondary"
+                <button
+                  type="button"
                   onClick={() => {
                     setFullName(currentUser.fullName);
                     setPhone(currentUser.phone ?? '');
@@ -108,15 +115,53 @@ export function MePage() {
                     setPhoneError(null);
                     setEditing((prev) => !prev);
                   }}
+                  className="glass-chip font-ui inline-flex min-h-9 items-center rounded-full px-3 text-xs font-semibold text-white hover:bg-white/20"
                 >
                   {editing ? 'Cancel' : 'Edit profile'}
-                </Button>
+                </button>
+              </div>
+              <div className="mt-4 flex flex-wrap gap-1.5">
+                {currentUser.enrolmentNo ? (
+                  <span className="font-mono-tech rounded-full bg-[#f5d590] px-2.5 py-0.5 text-[11px] font-bold text-[#2b1b05]">
+                    {currentUser.enrolmentNo}
+                  </span>
+                ) : null}
+                {currentUser.branch ? (
+                  <span className="glass-chip rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                    {currentUser.branch}
+                  </span>
+                ) : null}
+                {currentUser.year ? (
+                  <span className="glass-chip rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                    Year {currentUser.year}
+                  </span>
+                ) : null}
+                {role !== 'student' ? (
+                  <span className="rounded-full bg-[#b84a27] px-2.5 py-0.5 text-[11px] font-semibold capitalize text-white">
+                    {role}
+                  </span>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 divide-x divide-slate-200/80 dark:divide-slate-800/80">
+              <div className="p-3 text-center">
+                <p className="font-editorial text-lg font-bold text-[#215e5d] dark:text-[#7bc0bd]">{myClubs.length}</p>
+                <p className="type-caption text-slate-500 dark:text-slate-400">Clubs</p>
+              </div>
+              <div className="p-3 text-center">
+                <p className="font-editorial text-lg font-bold text-[#b84a27] dark:text-[#e89575]">{myActiveRegCount}</p>
+                <p className="type-caption text-slate-500 dark:text-slate-400">Events</p>
+              </div>
+              <div className="p-3 text-center">
+                <p className="font-editorial text-lg font-bold text-[#7a2238] dark:text-[#db8098]">{unreadCount}</p>
+                <p className="type-caption text-slate-500 dark:text-slate-400">Unread</p>
               </div>
             </div>
 
             {editing ? (
               <form
-                className="space-y-3 border-t border-slate-200 pt-4 dark:border-slate-800"
+                className="space-y-3 border-t border-slate-200 p-4 dark:border-slate-800"
                 onSubmit={(e) => {
                   e.preventDefault();
                   const cleanPhone = phone.replace(/\D/g, '');

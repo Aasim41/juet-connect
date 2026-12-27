@@ -23,19 +23,35 @@ export function Badge({
   tone = 'neutral',
 }: {
   children: ReactNode;
-  tone?: 'neutral' | 'blue' | 'green' | 'amber' | 'red' | 'slate';
+  tone?:
+    | 'neutral'
+    | 'blue'
+    | 'green'
+    | 'amber'
+    | 'red'
+    | 'slate'
+    | 'forest'
+    | 'terracotta'
+    | 'ochre'
+    | 'burgundy'
+    | 'teal';
 }) {
   const styles: Record<string, string> = {
     neutral: 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200',
-    blue: 'bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200',
+    blue: 'bg-[#dfece5] text-[#143d30] dark:bg-[#19332a] dark:text-[#b4decb]',
+    forest: 'bg-[#dfece5] text-[#143d30] dark:bg-[#19332a] dark:text-[#b4decb]',
     green: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200',
-    amber: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
-    red: 'bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-200',
+    amber: 'bg-[#f5e8cc] text-[#6d4506] dark:bg-[#3b2c12] dark:text-[#f2cf84]',
+    ochre: 'bg-[#f5e8cc] text-[#6d4506] dark:bg-[#3b2c12] dark:text-[#f2cf84]',
+    terracotta: 'bg-[#f6e1d9] text-[#842f15] dark:bg-[#3d2118] dark:text-[#f2b59d]',
+    burgundy: 'bg-[#f1dce2] text-[#5e1528] dark:bg-[#3b1923] dark:text-[#ebb2c0]',
+    teal: 'bg-[#d9ebe9] text-[#154241] dark:bg-[#173332] dark:text-[#a8dcd9]',
+    red: 'bg-[#f1dce2] text-[#5e1528] dark:bg-[#3b1923] dark:text-[#ebb2c0]',
     slate: 'bg-slate-800 text-white dark:bg-slate-200 dark:text-slate-900',
   };
   return (
     <span
-      className={`font-ui inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold tracking-wide ${styles[tone]}`}
+      className={`font-ui inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold tracking-wide ${styles[tone]}`}
     >
       {children}
     </span>
@@ -71,11 +87,11 @@ export function Button({
 }) {
   const styles: Record<string, string> = {
     primary:
-      'bg-blue-700 text-white hover:bg-blue-800 active:bg-blue-900 disabled:bg-slate-300 disabled:text-slate-600 dark:bg-blue-600 dark:hover:bg-blue-500 dark:disabled:bg-slate-700 dark:disabled:text-slate-400',
+      'btn-forest text-white disabled:bg-slate-300 disabled:text-slate-600 disabled:shadow-none dark:disabled:bg-slate-700 dark:disabled:text-slate-400',
     secondary:
-      'border border-slate-300 bg-white text-slate-900 hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800',
+      'glass-surface border text-slate-900 hover:bg-slate-100 disabled:opacity-50 dark:text-slate-100 dark:hover:bg-slate-800',
     danger:
-      'bg-rose-700 text-white hover:bg-rose-800 disabled:opacity-50 dark:bg-rose-600 dark:hover:bg-rose-500',
+      'bg-[#8f243b] text-white hover:bg-[#731c2f] disabled:opacity-50',
     ghost:
       'text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:text-slate-200 dark:hover:bg-slate-800',
   };

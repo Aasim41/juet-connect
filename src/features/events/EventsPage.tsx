@@ -7,6 +7,7 @@ import { EventPosterIcon } from '../../components/EventPosterIcon';
 import { Card, ListStateGuard, PageHeader } from '../../components/ui/Primitives';
 import { usePageEntrance } from '../../lib/animations';
 import { formatCountdownLabel, formatIstDateTime } from '../../lib/dates';
+import { getHostAccent } from '../../lib/categoryColors';
 import { getFestWorldPalette } from '../fests/FestsPages';
 
 export function EventsPage() {
@@ -38,7 +39,7 @@ export function EventsPage() {
           action={
             <Link
               to="/archive"
-              className="font-ui glass-surface inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="font-ui inline-flex min-h-10 items-center gap-2 rounded-full border border-[#7a2238]/25 bg-[#f1dce2] px-4 text-xs font-semibold text-[#5e1528] hover:opacity-90 dark:border-[#c9617a]/35 dark:bg-[#3b1923] dark:text-[#ebb2c0]"
             >
               <Archive className="h-3.5 w-3.5" aria-hidden="true" />
               Archive
@@ -64,8 +65,9 @@ export function EventsPage() {
         <div className="space-y-6">
           {activeEditions.length > 0 ? (
             <section className="space-y-4">
-              <div className="border-b border-slate-200/80 pb-2 dark:border-slate-800/80">
-                <h2 className="type-overline text-slate-500 dark:text-slate-400">
+              <div className="flex items-center gap-2 border-b border-slate-200/80 pb-2 dark:border-slate-800/80">
+                <span className="h-4 w-1 rounded-full bg-[#b84a27] dark:bg-[#e07b55]" aria-hidden="true" />
+                <h2 className="type-overline text-[#8f3518] dark:text-[#e89575]">
                   Flagship fests
                 </h2>
               </div>
@@ -149,8 +151,9 @@ export function EventsPage() {
 
           {standaloneEvents.length > 0 ? (
             <section className="space-y-4">
-              <div className="border-b border-slate-200/80 pb-2 dark:border-slate-800/80">
-                <h2 className="type-overline text-slate-500 dark:text-slate-400">
+              <div className="flex items-center gap-2 border-b border-slate-200/80 pb-2 dark:border-slate-800/80">
+                <span className="h-4 w-1 rounded-full bg-[#c2841f] dark:bg-[#e2b04b]" aria-hidden="true" />
+                <h2 className="type-overline text-[#87580a] dark:text-[#ebd08a]">
                   Standalone events
                 </h2>
               </div>
@@ -159,12 +162,17 @@ export function EventsPage() {
                   const isPast = new Date(ev.endsAt).getTime() < nowMs;
                   const countdown = formatCountdownLabel(ev.startsAt, nowMs);
                   const isTbd = ev.description.toLowerCase().includes('not decided yet');
+                  const accent = getHostAccent(ev.title + ev.hostName);
                   return (
                     <Link
                       key={ev.id}
                       to={`/events/${ev.id}`}
                       className="card-interactive glass-surface relative block overflow-hidden rounded-2xl border text-slate-900 dark:text-slate-50"
                     >
+                      <span
+                        className={`block h-1.5 w-full ${accent.stripClass}`}
+                        aria-hidden="true"
+                      />
                       {ev.bannerUrl ? (
                         <img
                           src={ev.bannerUrl}
@@ -176,7 +184,7 @@ export function EventsPage() {
                         <div className="flex items-start justify-between gap-2.5">
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="font-ui inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-800 dark:bg-slate-800 dark:text-slate-200">
+                              <span className={`font-ui inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${accent.badgeClass}`}>
                                 {isPast
                                   ? `${ev.hostName} • Past event`
                                   : isTbd
@@ -184,7 +192,7 @@ export function EventsPage() {
                                     : `${ev.hostName} • Standalone`}
                               </span>
                               {!isPast ? (
-                                <span className="font-mono-tech rounded-full border border-slate-300 px-2 py-0.5 text-[10px] font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-300">
+                                <span className="font-mono-tech rounded-full bg-[#f5e8cc] px-2 py-0.5 text-[10px] font-semibold text-[#6d4506] dark:bg-[#3b2c12] dark:text-[#f2cf84]">
                                   {countdown}
                                 </span>
                               ) : null}
@@ -194,7 +202,8 @@ export function EventsPage() {
                             </h3>
                           </div>
                           <span
-                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white shadow-sm"
+                            style={{ background: accent.headerGradient }}
                             aria-hidden="true"
                           >
                             <EventPosterIcon icon={ev.posterIcon} className="h-5 w-5" />
@@ -223,13 +232,13 @@ export function EventsPage() {
         </div>
       </ListStateGuard>
 
-      <Card className="flex items-center justify-between gap-3">
-        <p className="text-xs text-slate-600 dark:text-slate-400 sm:text-sm">
+      <Card className="flex items-center justify-between gap-3 border-[#215e5d]/25 bg-[#d9ebe9]/70 dark:border-[#5ea8a5]/30 dark:bg-[#152e2d]/70">
+        <p className="text-xs font-medium text-[#154241] dark:text-[#b2e0dd] sm:text-sm">
           Looking for regular club workshops? Find them inside each club page.
         </p>
         <Link
           to="/clubs"
-          className="shrink-0 text-xs font-semibold text-blue-700 hover:underline dark:text-blue-400 sm:text-sm"
+          className="font-ui shrink-0 rounded-full bg-[#215e5d] px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90"
         >
           Clubs
         </Link>

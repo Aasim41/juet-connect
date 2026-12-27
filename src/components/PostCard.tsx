@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CheckCheck, Eye, Flag, Lock, MessageSquare, Send, Share2, Trash2 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../app/store';
+import { getHostAccent } from '../lib/categoryColors';
 import { formatIstTimestamp } from '../lib/dates';
 import type { Post } from '../lib/types';
 import { Badge, Card } from './ui/Primitives';
@@ -44,6 +45,7 @@ export function PostCard({
     : undefined;
   const canSeeReadRoster =
     role === 'admin' || (post.clubId !== null && managedClubIds.includes(post.clubId));
+  const hostAccent = getHostAccent(post.hostName);
 
   const handleShare = () => {
     const shareUrl = `${window.location.origin}/clubs/${post.hostSlug}`;
@@ -86,23 +88,28 @@ export function PostCard({
       className={themePrimary && !isDeleted ? 'rounded-2xl border' : ''}
     >
       <Card
-        className={
+        className={`relative overflow-hidden pl-5 ${
           isDeleted
             ? 'border-rose-300 bg-rose-50/40 dark:border-rose-900 dark:bg-rose-950/30'
             : themePrimary
               ? 'border-transparent shadow-none'
               : ''
-        }
+        }`}
       >
+        {!isDeleted && !themePrimary ? (
+          <span
+            className={`absolute inset-y-0 left-0 w-1 ${hostAccent.stripClass}`}
+            aria-hidden="true"
+          />
+        ) : null}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
             <Link
               to={`/clubs/${post.hostSlug}`}
-              className="font-semibold text-slate-900 hover:underline dark:text-slate-100"
+              className={`font-ui inline-flex items-center rounded-full px-2.5 py-0.5 font-semibold hover:opacity-85 ${hostAccent.badgeClass}`}
             >
               {post.hostName}
             </Link>
-            <span>•</span>
             <span>{formatIstTimestamp(post.createdAt)}</span>
             {post.updatedAt ? <span className="italic">(edited)</span> : null}
           </div>

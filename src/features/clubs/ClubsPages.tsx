@@ -7,6 +7,7 @@ import { EventCard } from '../../components/EventCard';
 import { PostCard } from '../../components/PostCard';
 import { Badge, Button, Card, ListStateGuard, PageHeader } from '../../components/ui/Primitives';
 import { usePageEntrance, useTabContentMotion } from '../../lib/animations';
+import { getCategoryAccent, getUmbrellaAccent } from '../../lib/categoryColors';
 
 const UMBRELLA_ORDER = [
   'JUET Youth Club (JYC)',
@@ -79,20 +80,26 @@ export function ClubsPage() {
       </div>
 
       <div className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5">
-        {categories.map((cat) => (
-          <button
-            key={cat}
-            type="button"
-            onClick={() => setCategory(cat)}
-            className={`min-h-8 shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-              category === cat
-                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
-                : 'border border-slate-300 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
-            }`}
-          >
-            {cat}
-          </button>
-        ))}
+        {categories.map((cat) => {
+          const catAccent = getCategoryAccent(cat);
+          const isActive = category === cat;
+          return (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setCategory(cat)}
+              className={`font-ui min-h-8 shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold transition-all ${
+                isActive
+                  ? cat === 'All'
+                    ? 'border-[#1b4d3e] bg-[#1b4d3e] text-white dark:border-[#52997c] dark:bg-[#3f8468]'
+                    : catAccent.solidPillClass
+                  : 'glass-surface border text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
+              }`}
+            >
+              {cat}
+            </button>
+          );
+        })}
       </div>
 
       <ListStateGuard
@@ -105,25 +112,35 @@ export function ClubsPage() {
           {groupKeys.map((group) => {
             const groupClubs = filtered.filter((club) => (club.parentBody || 'Campus Clubs') === group);
             const note = UMBRELLA_NOTES[group];
+            const groupAccent = getUmbrellaAccent(group);
             return (
               <section key={group} className="space-y-3">
                 <div className="flex flex-col gap-1 border-b border-slate-200/80 pb-2 dark:border-slate-800/80">
                   <div className="flex items-center justify-between gap-2">
-                    <h2 className="type-overline text-slate-600 dark:text-slate-300">
-                      {group}
-                    </h2>
-                    <span className="font-mono-tech text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    <div className="flex items-center gap-2">
+                      <span className={`h-3.5 w-1 rounded-full ${groupAccent.stripClass}`} aria-hidden="true" />
+                      <h2 className="type-overline text-slate-700 dark:text-slate-200">
+                        {group}
+                      </h2>
+                    </div>
+                    <span className={`font-mono-tech rounded-full px-2 py-0.5 text-[11px] font-semibold ${groupAccent.badgeClass}`}>
                       {groupClubs.length}
                     </span>
                   </div>
                   {note ? (
-                    <p className="type-caption text-slate-500 dark:text-slate-400">{note}</p>
+                    <p className="type-caption pl-3 text-slate-500 dark:text-slate-400">{note}</p>
                   ) : null}
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  {groupClubs.map((club) => (
+                  {groupClubs.map((club) => {
+                    const catAccent = getCategoryAccent(club.category);
+                    return (
                     <Link key={club.id} to={`/clubs/${club.slug}`} className="block">
-                      <Card className="h-full rounded-xl p-3 transition-colors hover:border-blue-300 dark:hover:border-blue-800">
+                      <Card className="relative h-full overflow-hidden rounded-2xl p-3 pl-4 transition-all hover:-translate-y-0.5">
+                        <span
+                          className={`absolute inset-y-0 left-0 w-1 ${groupAccent.stripClass}`}
+                          aria-hidden="true"
+                        />
                         <div className="flex items-start gap-3">
                           <ClubLogo
                             slug={club.slug}
@@ -136,7 +153,7 @@ export function ClubsPage() {
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <h3 className="text-base font-bold leading-tight">{club.name}</h3>
-                              <Badge tone="neutral">{club.category}</Badge>
+                              <Badge tone={catAccent.tone}>{club.category}</Badge>
                             </div>
                             <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm">
                               {club.summary}
@@ -151,7 +168,8 @@ export function ClubsPage() {
                         </div>
                       </Card>
                     </Link>
-                  ))}
+                    );
+                  })}
                 </div>
               </section>
             );

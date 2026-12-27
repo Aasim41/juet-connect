@@ -40,12 +40,19 @@
 
 @layer base {
   :root {
-    --page-canvas: #f5f2eb;
-    --surface-card: rgba(255, 255, 255, 0.8);
-    --surface-glass-border: rgba(24, 21, 16, 0.085);
-    --surface-glass-highlight: rgba(255, 255, 255, 0.92);
-    --chrome-bg: rgba(248, 246, 240, 0.78);
-    --chrome-border: rgba(24, 21, 16, 0.09);
+    --page-canvas: #f7f3ea;
+    --surface-card: rgba(255, 253, 249, 0.86);
+    --surface-glass-border: rgba(34, 28, 20, 0.1);
+    --surface-glass-highlight: rgba(255, 255, 255, 0.96);
+    --chrome-bg: rgba(250, 246, 238, 0.84);
+    --chrome-border: rgba(34, 28, 20, 0.1);
+
+    /* Collegiate multi-accent palette (zero neon, zero orbs, zero dark blue) */
+    --accent-forest: #1b4d3e;
+    --accent-terracotta: #b84a27;
+    --accent-ochre: #c2841f;
+    --accent-burgundy: #7a2238;
+    --accent-teal: #215e5d;
 
     /* 8-point grid spacing tokens */
     --grid-unit: 8px;
@@ -70,30 +77,30 @@
     /* Layered tactile shadows */
     --shadow-card:
       inset 0 1px 0 var(--surface-glass-highlight),
-      0 1px 2px rgba(24, 21, 16, 0.04),
-      0 8px 24px -12px rgba(24, 21, 16, 0.09);
+      0 1px 2px rgba(24, 21, 16, 0.05),
+      0 10px 26px -14px rgba(27, 45, 36, 0.14);
     --shadow-card-hover:
       inset 0 1px 0 var(--surface-glass-highlight),
-      0 2px 4px rgba(24, 21, 16, 0.06),
-      0 16px 32px -12px rgba(24, 21, 16, 0.14);
+      0 4px 10px rgba(24, 21, 16, 0.07),
+      0 18px 34px -14px rgba(27, 45, 36, 0.2);
   }
 
   .dark {
-    --page-canvas: #131210;
-    --surface-card: rgba(30, 28, 25, 0.74);
-    --surface-glass-border: rgba(246, 244, 238, 0.09);
-    --surface-glass-highlight: rgba(255, 250, 240, 0.08);
-    --chrome-bg: rgba(20, 19, 17, 0.78);
-    --chrome-border: rgba(246, 244, 238, 0.09);
+    --page-canvas: #14110f;
+    --surface-card: rgba(31, 27, 24, 0.82);
+    --surface-glass-border: rgba(246, 238, 224, 0.11);
+    --surface-glass-highlight: rgba(255, 244, 225, 0.09);
+    --chrome-bg: rgba(21, 18, 16, 0.84);
+    --chrome-border: rgba(246, 238, 224, 0.11);
 
     --shadow-card:
       inset 0 1px 0 var(--surface-glass-highlight),
-      0 1px 2px rgba(0, 0, 0, 0.42),
-      0 10px 28px -12px rgba(0, 0, 0, 0.52);
+      0 2px 4px rgba(0, 0, 0, 0.44),
+      0 12px 28px -14px rgba(0, 0, 0, 0.6);
     --shadow-card-hover:
       inset 0 1px 0 var(--surface-glass-highlight),
-      0 4px 10px rgba(0, 0, 0, 0.48),
-      0 18px 36px -12px rgba(0, 0, 0, 0.6);
+      0 6px 14px rgba(0, 0, 0, 0.5),
+      0 20px 36px -14px rgba(0, 0, 0, 0.68);
   }
 
   html {
@@ -109,20 +116,22 @@
     min-height: 100vh;
     overflow-x: hidden;
     background-color: var(--page-canvas);
-    /* Subtle natural ambient daylight wash (warm sage + sunlit parchment, zero neon/orbs) */
+    /* Warm multi-tone editorial ambient wash (sage + ochre + faint terracotta, zero neon/orbs) */
     background-image:
-      linear-gradient(125deg, rgba(27, 77, 62, 0.065) 0%, transparent 46%),
-      linear-gradient(245deg, rgba(196, 152, 82, 0.085) 0%, transparent 44%),
-      linear-gradient(180deg, rgba(255, 253, 247, 0.55) 0%, transparent 28%);
+      linear-gradient(125deg, rgba(27, 77, 62, 0.11) 0%, transparent 44%),
+      linear-gradient(235deg, rgba(194, 132, 31, 0.13) 0%, transparent 46%),
+      linear-gradient(35deg, rgba(184, 74, 39, 0.07) 0%, transparent 40%),
+      linear-gradient(180deg, rgba(122, 34, 56, 0.045) 0%, transparent 34%);
     background-attachment: fixed;
   }
 
   .dark body {
-    /* Soft directional studio ambient wash (warm forest sage + muted ochre, zero neon/orbs) */
+    /* Rich warm studio ambient wash (forest + burnished brass + subtle burgundy, zero neon/orbs) */
     background-image:
-      linear-gradient(125deg, rgba(79, 132, 108, 0.14) 0%, transparent 48%),
-      linear-gradient(245deg, rgba(196, 152, 82, 0.085) 0%, transparent 46%),
-      linear-gradient(180deg, rgba(246, 244, 238, 0.03) 0%, transparent 32%);
+      linear-gradient(125deg, rgba(46, 106, 81, 0.22) 0%, transparent 46%),
+      linear-gradient(235deg, rgba(194, 132, 31, 0.14) 0%, transparent 48%),
+      linear-gradient(35deg, rgba(184, 74, 39, 0.11) 0%, transparent 42%),
+      linear-gradient(180deg, rgba(122, 34, 56, 0.12) 0%, transparent 36%);
     background-attachment: fixed;
   }
 
@@ -273,8 +282,36 @@
 
 .hero-ambient-scrim {
   background:
-    linear-gradient(125deg, rgba(196, 152, 82, 0.22) 0%, transparent 42%),
-    linear-gradient(180deg, rgba(17, 48, 38, 0.62) 0%, rgba(19, 18, 16, 0.72) 56%, rgba(19, 18, 16, 0.94) 100%);
+    linear-gradient(120deg, rgba(194, 132, 31, 0.34) 0%, transparent 44%),
+    linear-gradient(245deg, rgba(184, 74, 39, 0.28) 0%, transparent 46%),
+    linear-gradient(180deg, rgba(27, 77, 62, 0.62) 0%, rgba(28, 22, 18, 0.72) 54%, rgba(20, 17, 15, 0.94) 100%);
+}
+
+/* Crisp collegiate multi-color primary button */
+.btn-forest {
+  background: linear-gradient(135deg, #21614c 0%, #153e31 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 6px 16px -6px rgba(21, 62, 49, 0.45);
+}
+
+.btn-forest:hover {
+  background: linear-gradient(135deg, #277058 0%, #194839 100%);
+}
+
+.nav-active-pill {
+  background-color: rgba(27, 77, 62, 0.12);
+}
+
+.dark .nav-active-pill {
+  background-color: rgba(82, 153, 124, 0.2);
+}
+
+.profile-hero-banner {
+  background:
+    linear-gradient(120deg, rgba(194, 132, 31, 0.28) 0%, transparent 45%),
+    linear-gradient(245deg, rgba(122, 34, 56, 0.38) 0%, transparent 52%),
+    linear-gradient(135deg, #1b4d3e 0%, #18342b 58%, #1d1614 100%);
 }
 
 .font-ui {
