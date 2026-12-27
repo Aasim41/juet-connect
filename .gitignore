@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+
+# Local env & secrets (NEVER commit!)
+.env
+.env.*
+!.env.example
+
+# Logs & OS noise
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+
+# Android / Capacitor local build artifacts
+android/local.properties
+android/.gradle/
+android/app/build/
+android/build/
+android/captures/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Supabase local temp
+supabase/.branches/
+supabase/.temp/

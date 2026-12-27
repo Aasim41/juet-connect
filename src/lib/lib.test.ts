@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import { escapeCsvCell } from './csv';
+import { formatPaise, parseIstDateTimeLocal } from './dates';
+import { normalizeEnrolmentNo, normalizeUtr, suggestEnrolmentFromEmail } from './enrolment';
+import { evaluateFestTheme } from './theme';
+
+describe('theme contrast checks', () => {
+  it('passes accessible fest themes and picks high-contrast text', () => {
+    const res = evaluateFestTheme({ primary: '#9f1239', accent: '#f59e0b' });
+    expect(res.valid).toBe(true);
+    expect(res.primaryText).toBe('#ffffff');
+    expect(res.accentText).toBe('#181715');
+  });
+
+  it('rejects invalid hex strings', () => {
+    const res = evaluateFestTheme({ primary: 'red', accent: '#f59e0b' });
+    expect(res.valid).toBe(false);
+    expect(res.errors.length).toBeGreaterThan(0);
+  });
+});
+
+describe('csv escaping', () => {
+  it('neutralizes formula injection characters', () => {
+    expect(escapeCsvCell('=SUM(A1:A2)')).toBe('"\'=SUM(A1:A2)"');
+    expect(escapeCsvCell('+919876543210')).toBe('"\'+919876543210"');
+    expect(escapeCsvCell('@handle')).toBe('"\'@handle"');
+  });
+
+  it('escapes quotes safely', () => {
+    expect(escapeCsvCell('He said "hi"')).toBe('"He said ""hi"""');
+  });
+});
+
+describe('enrolment and UTR helpers', () => {
+  it('prefills enrolment numbers from @juetguna.in emails only', () => {
+    expect(suggestEnrolmentFromEmail('251b715@juetguna.in')).toBe('251B715');
+    expect(suggestEnrolmentFromEmail('guest@gmail.com')).toBe('');
+  });
+
+  it('normalizes empty enrolment numbers to null', () => {
+    expect(normalizeEnrolmentNo('   ')).toBeNull();
+    expect(normalizeEnrolmentNo(' 251b715 ')).toBe('251B715');
+  });
+
+  it('normalizes UTR by stripping spaces and uppercasing', () => {
+    expect(normalizeUtr(' 4361 2098 utr7 ')).toBe('43612098UTR7');
+  });
+});
+
+describe('IST date helpers', () => {
+  it('parses datetime-local explicitly as +05:30 IST', () => {
+    expect(parseIstDateTimeLocal('2027-01-20T17:00')).toBe('2027-01-20T11:30:00.000Z');
+  });
+
+  it('formats paise nicely', () => {
+    expect(formatPaise(0)).toBe('Free');
+    expect(formatPaise(15000)).toBe('₹150');
+    expect(formatPaise(15050)).toBe('₹150.50');
+  });
+});

@@ -1,0 +1,326 @@
+import { useState } from 'react';
+import { Check, Plus, Shield, UserPlus, X } from 'lucide-react';
+import { useApp } from '../../app/store';
+import { Badge, Button, Card, PageHeader } from '../../components/ui/Primitives';
+import { formatRelativeTime } from '../../lib/dates';
+
+const PARENT_OPTIONS = [
+  'JUET Youth Club (JYC)',
+  'CSI Student Branch',
+  'Tech Societies & Chapters',
+  'Departmental Forums',
+  'Innovation & Entrepreneurship',
+];
+
+export function AdminPage() {
+  const {
+    role,
+    clubs,
+    memberships,
+    events,
+    reports,
+    auditLog,
+    settings,
+    createClub,
+    assignCoordinator,
+    removeCoordinator,
+    resolveReport,
+    updateAllowedDomains,
+  } = useApp();
+
+  const [clubName, setClubName] = useState('');
+  const [clubParent, setClubParent] = useState('JUET Youth Club (JYC)');
+  const [clubCategory, setClubCategory] = useState('Tech');
+  const [clubSummary, setClubSummary] = useState('');
+  const [clubPolicy, setClubPolicy] = useState<'open' | 'approval'>('open');
+  const [assigningClubId, setAssigningClubId] = useState<string | null>(null);
+  const [coordName, setCoordName] = useState('');
+  const [coordEmail, setCoordEmail] = useState('');
+  const [domainsInput, setDomainsInput] = useState(settings.allowedEmailDomains.join(', '));
+
+  if (role !== 'admin') {
+    return (
+      <Card className="py-10 text-center">
+        <Shield className="mx-auto h-8 w-8 text-slate-400" aria-hidden="true" />
+        <p className="mt-2 text-lg font-bold">Admin access required</p>
+        <p className="mt-1 text-base text-slate-600 dark:text-slate-400">
+          Switch to Admin in Me → Phase 1 preview controls to view this screen.
+        </p>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title="Admin panel" subtitle="Clubs, reports, sign-in domains and audit log." />
+
+      {/* Basic counts */}
+      <div className="grid grid-cols-3 gap-3">
+        <Card className="text-center">
+          <p className="text-2xl font-extrabold">{clubs.length}</p>
+          <p className="text-sm text-slate-500">Clubs</p>
+        </Card>
+        <Card className="text-center">
+          <p className="text-2xl font-extrabold">{events.length}</p>
+          <p className="text-sm text-slate-500">Events</p>
+        </Card>
+        <Card className="text-center">
+          <p className="text-2xl font-extrabold">{reports.filter((r) => !r.resolved).length}</p>
+          <p className="text-sm text-slate-500">Open reports</p>
+        </Card>
+      </div>
+
+      {/* Create club */}
+      <Card>
+        <form
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            createClub({
+              name: clubName,
+              parentBody: clubParent,
+              category: clubCategory,
+              summary: clubSummary,
+              joinPolicy: clubPolicy,
+            });
+            setClubName('');
+            setClubSummary('');
+          }}
+        >
+          <h2 className="text-lg font-bold">Create club</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <input
+              type="text"
+              required
+              value={clubName}
+              onChange={(e) => setClubName(e.target.value)}
+              placeholder="Club name"
+              className="min-h-12 rounded-xl border border-slate-300 bg-white px-3.5 text-base dark:border-slate-700 dark:bg-slate-900"
+            />
+            <select
+              value={clubCategory}
+              onChange={(e) => setClubCategory(e.target.value)}
+              className="min-h-12 rounded-xl border border-slate-300 bg-white px-3 text-base dark:border-slate-700 dark:bg-slate-900"
+            >
+              <option value="Tech">Tech</option>
+              <option value="Cultural">Cultural</option>
+              <option value="Literary">Literary</option>
+              <option value="Media">Media</option>
+              <option value="Sports">Sports</option>
+              <option value="Entrepreneurship">Entrepreneurship</option>
+            </select>
+          </div>
+          <select
+            value={clubParent}
+            onChange={(e) => setClubParent(e.target.value)}
+            aria-label="Parent umbrella body"
+            className="min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
+          >
+            {PARENT_OPTIONS.map((parent) => (
+              <option key={parent} value={parent}>
+                {parent}
+              </option>
+            ))}
+          </select>
+          <input
+            type="text"
+            required
+            value={clubSummary}
+            onChange={(e) => setClubSummary(e.target.value)}
+            placeholder="One-line summary"
+            className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-base dark:border-slate-700 dark:bg-slate-900"
+          />
+          <select
+            value={clubPolicy}
+            onChange={(e) => setClubPolicy(e.target.value as 'open' | 'approval')}
+            className="min-h-12 rounded-xl border border-slate-300 bg-white px-3 text-base dark:border-slate-700 dark:bg-slate-900"
+          >
+            <option value="open">Open join</option>
+            <option value="approval">Approval required</option>
+          </select>
+          <Button type="submit">
+            <Plus className="h-5 w-5" aria-hidden="true" />
+            Add club
+          </Button>
+        </form>
+      </Card>
+
+      {/* Coordinators per wing */}
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-lg font-bold">Coordinators per wing</h2>
+          <p className="text-xs text-slate-600 dark:text-slate-400">
+            Each club or wing has its own independent coordinator — access never crosses into sibling wings.
+          </p>
+        </div>
+        <div className="space-y-3">
+          {Array.from(new Set(clubs.map((c) => c.parentBody || 'Campus Clubs'))).map((group) => {
+            const groupClubs = clubs.filter((c) => (c.parentBody || 'Campus Clubs') === group);
+            return (
+              <Card key={group} className="space-y-2 p-3">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  {group} ({groupClubs.length})
+                </p>
+                <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {groupClubs.map((club) => {
+                    const coords = memberships.filter(
+                      (m) => m.clubId === club.id && m.role === 'coordinator' && m.status === 'approved',
+                    );
+                    const isOpen = assigningClubId === club.id;
+                    return (
+                      <div key={club.id} className="space-y-2 py-2.5 first:pt-1 last:pb-0">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold leading-tight">{club.name}</p>
+                            {coords.length > 0 ? (
+                              <div className="mt-1 flex flex-wrap gap-1.5">
+                                {coords.map((coord) => (
+                                  <span
+                                    key={coord.userId}
+                                    className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200"
+                                  >
+                                    {coord.userName}
+                                    <button
+                                      type="button"
+                                      aria-label={`Remove ${coord.userName} from ${club.name}`}
+                                      onClick={() => removeCoordinator(club.id, coord.userId)}
+                                      className="rounded-full p-0.5 hover:bg-emerald-200/70 dark:hover:bg-emerald-900"
+                                    >
+                                      <X className="h-3 w-3" aria-hidden="true" />
+                                    </button>
+                                  </span>
+                                ))}
+                              </div>
+                            ) : (
+                              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Unassigned</p>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (isOpen) {
+                                setAssigningClubId(null);
+                              } else {
+                                setAssigningClubId(club.id);
+                                setCoordName('');
+                                setCoordEmail('');
+                              }
+                            }}
+                            className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:border-blue-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                          >
+                            <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                            {isOpen ? 'Close' : 'Assign'}
+                          </button>
+                        </div>
+
+                        {isOpen ? (
+                          <form
+                            className="flex flex-col gap-2 rounded-xl bg-slate-50 p-2.5 dark:bg-slate-900/60"
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              assignCoordinator(club.id, coordName, coordEmail);
+                              setAssigningClubId(null);
+                              setCoordName('');
+                              setCoordEmail('');
+                            }}
+                          >
+                            <input
+                              type="text"
+                              required
+                              value={coordName}
+                              onChange={(e) => setCoordName(e.target.value)}
+                              placeholder="Student full name"
+                              className="min-h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+                            />
+                            <input
+                              type="email"
+                              value={coordEmail}
+                              onChange={(e) => setCoordEmail(e.target.value)}
+                              placeholder="Email (optional, e.g. 241b123@juetguna.in)"
+                              className="min-h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+                            />
+                            <Button type="submit" className="min-h-9 self-start px-3 text-xs">
+                              Assign to wing
+                            </Button>
+                          </form>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Sign-in domains */}
+      <Card className="space-y-3">
+        <h2 className="text-lg font-bold">Allowed email domains</h2>
+        <p className="text-sm text-slate-600 dark:text-slate-400">
+          Leave empty to allow outside-college guests. Example: <span className="font-mono">juetguna.in</span>
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <input
+            type="text"
+            value={domainsInput}
+            onChange={(e) => setDomainsInput(e.target.value)}
+            placeholder="juetguna.in"
+            className="min-h-12 flex-1 rounded-xl border border-slate-300 bg-white px-3.5 text-base dark:border-slate-700 dark:bg-slate-900"
+          />
+          <Button
+            variant="secondary"
+            onClick={() =>
+              updateAllowedDomains(
+                domainsInput
+                  .split(',')
+                  .map((d) => d.trim().toLowerCase())
+                  .filter(Boolean),
+              )
+            }
+          >
+            Save
+          </Button>
+        </div>
+      </Card>
+
+      {/* Reports */}
+      <section className="space-y-3">
+        <h2 className="text-lg font-bold">Reports</h2>
+        {reports.map((report) => (
+          <Card key={report.id} className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="font-bold">{report.targetTitle}</p>
+              <p className="text-sm text-slate-600 dark:text-slate-400">
+                {report.reason} • by {report.reporterName}
+              </p>
+            </div>
+            {report.resolved ? (
+              <Badge tone="green">Resolved</Badge>
+            ) : (
+              <Button variant="secondary" onClick={() => resolveReport(report.id)}>
+                <Check className="h-4 w-4" aria-hidden="true" />
+                Mark resolved
+              </Button>
+            )}
+          </Card>
+        ))}
+      </section>
+
+      {/* Audit log */}
+      <section className="space-y-3">
+        <h2 className="text-lg font-bold">Audit log</h2>
+        <Card className="divide-y divide-slate-100 p-0 dark:divide-slate-800">
+          {auditLog.map((entry) => (
+            <div key={entry.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
+              <span>
+                <strong>{entry.actorName}</strong> {entry.action.replaceAll('_', ' ')} — {entry.target}
+              </span>
+              <span className="text-slate-500">{formatRelativeTime(entry.createdAt)}</span>
+            </div>
+          ))}
+        </Card>
+      </section>
+    </div>
+  );
+}

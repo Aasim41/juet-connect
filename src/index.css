@@ -1,0 +1,270 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-ui: "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-comic: "Bangers", "Oswald", Impact, sans-serif;
+  --font-comic-sub: "Oswald", "Space Grotesk", sans-serif;
+  --font-cinema: "Cinzel", "Fraunces", Georgia, serif;
+  --font-mono-tech: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Warm editorial stone / parchment / graphite palette (zero dark blue, zero neon!) */
+  --color-slate-50: #f6f4ee;
+  --color-slate-100: #eeebe2;
+  --color-slate-200: #dfd9cb;
+  --color-slate-300: #cbc2b1;
+  --color-slate-400: #968e80;
+  --color-slate-500: #666055;
+  --color-slate-600: #514c43;
+  --color-slate-700: #39352f;
+  --color-slate-800: #282520;
+  --color-slate-900: #1e1c19;
+  --color-slate-950: #141311;
+
+  /* Collegiate forest green primary accent (maps blue utility slots) */
+  --color-blue-50: #ecf4ef;
+  --color-blue-100: #d3e5da;
+  --color-blue-200: #abc8b8;
+  --color-blue-300: #79a48f;
+  --color-blue-400: #4f846c;
+  --color-blue-500: #2e6a51;
+  --color-blue-600: #235842;
+  --color-blue-700: #1b4d3e;
+  --color-blue-800: #153c30;
+  --color-blue-900: #113026;
+  --color-blue-950: #0c211a;
+}
+
+@layer base {
+  :root {
+    --page-canvas: #f6f4ee;
+    --surface-card: #ffffff;
+    --shadow-card: 0 1px 2px rgba(24, 21, 16, 0.05), 0 4px 14px rgba(24, 21, 16, 0.035);
+    --shadow-card-hover: 0 6px 20px rgba(24, 21, 16, 0.08), 0 1px 3px rgba(24, 21, 16, 0.05);
+  }
+
+  .dark {
+    --page-canvas: #141311;
+    --surface-card: #1e1c19;
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 14px rgba(0, 0, 0, 0.22);
+    --shadow-card-hover: 0 8px 24px rgba(0, 0, 0, 0.42), 0 1px 3px rgba(0, 0, 0, 0.3);
+  }
+
+  html {
+    font-size: 15px;
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (min-width: 640px) {
+    html {
+      font-size: 16px;
+    }
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-image: radial-gradient(rgba(24, 21, 16, 0.035) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+
+  .dark body {
+    background-image: radial-gradient(rgba(246, 244, 238, 0.035) 1px, transparent 1px);
+  }
+
+  h1, .font-editorial {
+    font-family: var(--font-display);
+    font-variation-settings: "opsz" 72;
+  }
+
+  :focus-visible {
+    outline: 2px solid #1b4d3e;
+    outline-offset: 2px;
+  }
+
+  .dark :focus-visible {
+    outline-color: #79a48f;
+  }
+}
+
+.font-ui {
+  font-family: var(--font-ui);
+}
+
+.font-comic {
+  font-family: var(--font-comic);
+  letter-spacing: 0.05em;
+}
+
+.font-comic-sub {
+  font-family: var(--font-comic-sub);
+}
+
+.font-cinema {
+  font-family: var(--font-cinema);
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono-tech);
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Tactile editorial card elevation */
+.card-editorial {
+  box-shadow: var(--shadow-card);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease;
+}
+
+.card-interactive:hover {
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-1px);
+}
+
+.card-interactive:active {
+  transform: translateY(0) scale(0.99);
+}
+
+/* ---------------------------------------------------------------------------
+ * Cinematic Fest & Event World Textures (Zero neon, zero orbs, zero dark blue)
+ * --------------------------------------------------------------------------- */
+
+/* 1. D'Equinox 2026 — Marvel Edition (Ben-Day comic cover + hard ink shadow) */
+.world-comic-card {
+  position: relative;
+  border: 2.5px solid #f4ebd8;
+  box-shadow: 5px 5px 0 #100606;
+}
+
+.world-comic-halftone {
+  background-image:
+    radial-gradient(rgba(244, 196, 28, 0.16) 1.35px, transparent 1.5px),
+    radial-gradient(rgba(16, 6, 6, 0.24) 1.25px, transparent 1.45px),
+    linear-gradient(155deg, #a61b22 0%, #761117 58%, #34090c 100%);
+  background-size: 14px 14px, 14px 14px, 100% 100%;
+  background-position: 0 0, 7px 7px, 0 0;
+}
+
+.world-comic-title {
+  font-family: var(--font-comic);
+  letter-spacing: 0.06em;
+  text-shadow: 3px 3px 0 #140606, -1px -1px 0 #140606;
+}
+
+/* 2. Tachyon 2027 — Architectural Copper Blueprint Noir */
+.world-blueprint-surface {
+  background-image:
+    linear-gradient(rgba(217, 147, 56, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(217, 147, 56, 0.08) 1px, transparent 1px),
+    linear-gradient(rgba(217, 147, 56, 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(217, 147, 56, 0.16) 1px, transparent 1px),
+    linear-gradient(155deg, #2d2116 0%, #161412 58%, #0f0e0d 100%);
+  background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px, 100% 100%;
+}
+
+/* 3. D'Equinox 2027 — Grand Velvet Stage / Royal Marquee */
+.world-velvet-surface {
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(224, 177, 75, 0.055) 0px,
+      rgba(224, 177, 75, 0.055) 1.5px,
+      rgba(0, 0, 0, 0.16) 1.5px,
+      rgba(0, 0, 0, 0.16) 12px,
+      transparent 12px,
+      transparent 24px
+    ),
+    linear-gradient(180deg, rgba(224, 177, 75, 0.18) 0%, transparent 45%),
+    linear-gradient(160deg, #641827 0%, #3b0e18 62%, #1d070c 100%);
+}
+
+/* 4. Cine Sanskriti — 35mm Golden Bollywood Cinema Marquee */
+.world-cinema-strip {
+  height: 11px;
+  width: 100%;
+  background: repeating-linear-gradient(
+    90deg,
+    #140b04 0px,
+    #140b04 9px,
+    rgba(232, 189, 102, 0.48) 9px,
+    rgba(232, 189, 102, 0.48) 16px,
+    #140b04 16px,
+    #140b04 25px
+  );
+  border-top: 1px solid rgba(232, 189, 102, 0.25);
+  border-bottom: 1px solid rgba(232, 189, 102, 0.25);
+}
+
+.world-cinema-surface {
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255, 224, 150, 0.025) 0px, rgba(255, 224, 150, 0.025) 1px, transparent 1px, transparent 3px),
+    linear-gradient(180deg, rgba(232, 189, 102, 0.17) 0%, transparent 52%),
+    linear-gradient(155deg, #663b0f 0%, #3a2008 55%, #1e0f04 100%);
+}
+
+/* 5. Tachyon 2026 — Haunted Manor ambient warm flicker */
+@keyframes candleBreath {
+  0%, 100% {
+    opacity: 0.92;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.world-candle-breath {
+  animation: candleBreath 4.6s ease-in-out infinite;
+}
+
+/* Clean shimmer skeleton for Suspense route transitions */
+@keyframes editorialShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(150, 142, 128, 0.12) 25%,
+    rgba(150, 142, 128, 0.24) 50%,
+    rgba(150, 142, 128, 0.12) 75%
+  );
+  background-size: 200% 100%;
+  animation: editorialShimmer 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world-candle-breath,
+  .skeleton-shimmer {
+    animation: none;
+  }
+
+  .card-editorial,
+  .card-interactive {
+    transition: none;
+  }
+}
