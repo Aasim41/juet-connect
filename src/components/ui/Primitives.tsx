@@ -11,7 +11,7 @@ export function Card({
 }) {
   return (
     <div
-      className={`card-editorial rounded-xl border border-slate-200/90 bg-white p-3 dark:border-slate-800 dark:bg-slate-900 sm:rounded-2xl sm:p-4 ${className}`}
+      className={`card-editorial glass-surface rounded-2xl border p-4 ${className}`}
     >
       {children}
     </div>
@@ -84,7 +84,7 @@ export function Button({
       type={type}
       disabled={disabled}
       onClick={onClick}
-      className={`font-ui inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold tracking-tight transition-all active:scale-[0.98] sm:min-h-11 sm:px-4 sm:text-base ${styles[variant]} ${className}`}
+      className={`font-ui inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold tracking-tight transition-all active:scale-[0.98] ${styles[variant]} ${className}`}
     >
       {children}
     </button>
@@ -94,20 +94,25 @@ export function Button({
 export function PageHeader({
   title,
   subtitle,
+  overline,
   action,
 }: {
   title: string;
   subtitle?: string;
+  overline?: string;
   action?: ReactNode;
 }) {
   return (
-    <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-      <div className="min-w-0">
-        <h1 className="font-editorial text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50 sm:text-3xl">
+    <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
+      <div className="min-w-0 space-y-1">
+        {overline ? (
+          <p className="type-overline text-blue-700 dark:text-blue-300">{overline}</p>
+        ) : null}
+        <h1 className="type-headline text-slate-900 dark:text-slate-50">
           {title}
         </h1>
         {subtitle ? (
-          <p className="mt-0.5 text-sm leading-snug text-slate-600 dark:text-slate-400">{subtitle}</p>
+          <p className="type-body-sm text-slate-600 dark:text-slate-400">{subtitle}</p>
         ) : null}
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}

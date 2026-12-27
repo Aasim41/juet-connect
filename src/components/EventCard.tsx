@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Calendar, Lock, MapPin, Users } from 'lucide-react';
+import { Calendar, MapPin, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { formatIstDateTime, formatPaise } from '../lib/dates';
 import type { EventItem } from '../lib/types';
@@ -39,7 +39,7 @@ export function EventCard({
         className={themed ? 'rounded-2xl border' : ''}
       >
         <Card
-          className={`rounded-xl p-3 transition-colors ${
+          className={`transition-colors ${
             themed ? 'border-transparent shadow-none' : 'hover:border-blue-300 dark:hover:border-blue-800'
           }`}
         >
@@ -87,12 +87,6 @@ export function EventCard({
                 ) : null}
                 {event.status === 'cancelled' ? <Badge tone="red">Cancelled</Badge> : null}
                 {event.subClub ? <Badge tone="neutral">{event.subClub}</Badge> : null}
-                {event.membersOnly ? (
-                  <Badge tone="neutral">
-                    <Lock className="h-3 w-3" aria-hidden="true" />
-                    Internal
-                  </Badge>
-                ) : null}
                 {isTeam ? <Badge tone="neutral">Team {event.teamMin}–{event.teamMax}</Badge> : null}
               </div>
 

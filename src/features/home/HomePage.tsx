@@ -1,13 +1,12 @@
 import { useRef, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, CalendarDays } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../app/store';
 import { EventCard } from '../../components/EventCard';
 import { PostCard } from '../../components/PostCard';
-import { ListStateGuard, PageHeader, StatusBadge } from '../../components/ui/Primitives';
+import { ListStateGuard, StatusBadge } from '../../components/ui/Primitives';
 import { usePageEntrance } from '../../lib/animations';
 import { formatCountdownLabel } from '../../lib/dates';
-import { evaluateFestTheme } from '../../lib/theme';
 
 export function HomePage() {
   const { editions, events, posts, registrations, memberships, managedClubIds, currentUser, role } =
@@ -20,7 +19,6 @@ export function HomePage() {
     editions
       .filter((ed) => ed.status === 'published')
       .sort((a, b) => a.startsOn.localeCompare(b.startsOn))[0] ?? null;
-  const themeCheck = featuredEdition ? evaluateFestTheme(featuredEdition.theme) : null;
 
   const myClubIds = new Set(
     currentUser
@@ -39,7 +37,6 @@ export function HomePage() {
         .map((r) => {
           const event = events.find((e) => e.id === r.eventId);
           if (!event) return null;
-          // Exclude events belonging to past/archived editions on the Home upcoming list
           const ed = event.editionId ? editions.find((x) => x.id === event.editionId) : null;
           if (ed?.status === 'archived') return null;
           return { reg: r, event };
@@ -48,7 +45,6 @@ export function HomePage() {
     : [];
 
   const visiblePosts = posts.filter((post) => {
-    // Notices belong strictly to clubs and wings
     if (!post.clubId) return false;
     if (post.deletedAt && role !== 'admin') return false;
     if (mutedClubIds.has(post.clubId)) return false;
@@ -60,52 +56,71 @@ export function HomePage() {
     return true;
   });
 
-  return (
-    <div ref={rootRef} className="space-y-4">
-      <div data-anim="header">
-        <PageHeader
-          title={currentUser ? `Hi, ${currentUser.fullName.split(' ')[0]}` : 'Welcome to JUET Connect'}
-          subtitle="Fests, clubs and campus notices in one place."
-        />
-      </div>
+  const firstName = currentUser?.fullName?.split(' ')[0] ?? null;
 
-      {/* Current upcoming fest banner — honest TBD styling when theme/activities aren't decided yet */}
-      {featuredEdition && themeCheck ? (
-        <Link
-          data-anim="hero"
-          to={`/fests/${featuredEdition.festSlug}/${featuredEdition.year}`}
-          className="card-interactive relative block overflow-hidden rounded-2xl border border-slate-300 bg-slate-900 text-slate-50 shadow-sm dark:border-slate-700"
-        >
-          <div className="relative p-4 sm:p-5">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="font-ui inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-900">
-                  {featuredEdition.themeName}
-                </span>
-                <span className="font-mono-tech rounded-full border border-white/25 bg-black/30 px-2 py-0.5 text-[10px] font-semibold text-white">
-                  {formatCountdownLabel(featuredEdition.startsOn, nowMs)}
-                </span>
+  return (
+    <div ref={rootRef} className="space-y-6">
+      {/* Full-bleed hero with real JUET campus photo, diffused ambient wash & layered glass fest spotlight */}
+      <section data-anim="hero" className="hero-full-bleed text-white">
+        <img
+          src="/tachyon/about-1.jpeg"
+          alt=""
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-55"
+        />
+        <div className="hero-ambient-scrim relative px-4 pb-6 pt-8 sm:px-6 sm:pb-8 sm:pt-10">
+          <div className="space-y-2">
+            <span className="glass-chip type-overline inline-flex items-center gap-2 rounded-full px-3 py-1 text-amber-100">
+              JUET Guna • Campus Hub
+            </span>
+            <h1 className="type-display text-white">
+              {firstName ? `Hi, ${firstName}` : 'JUET Connect'}
+            </h1>
+            <p className="type-body-sm max-w-md text-stone-200">
+              Fests, clubs, wings and verified campus notices — organised in one place.
+            </p>
+          </div>
+
+          {featuredEdition ? (
+            <Link
+              to={`/fests/${featuredEdition.festSlug}/${featuredEdition.year}`}
+              className="glass-panel-hero mt-6 block rounded-2xl p-4 transition-transform duration-200 active:scale-[0.99] sm:p-6"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="type-overline rounded-full bg-amber-100 px-2.5 py-1 text-stone-900">
+                    {featuredEdition.themeName}
+                  </span>
+                  <span className="font-mono-tech glass-chip rounded-full px-2.5 py-1 text-[11px] font-semibold text-white">
+                    {formatCountdownLabel(featuredEdition.startsOn, nowMs)}
+                  </span>
+                </div>
+                <CalendarDays className="h-4 w-4 text-amber-100/90" aria-hidden="true" />
               </div>
-              <h2 className="font-editorial mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">
+
+              <h2 className="type-title mt-3 text-white sm:text-2xl">
                 {featuredEdition.festName} {featuredEdition.year}
               </h2>
-            </div>
-            <p className="mt-1.5 text-sm text-slate-300">{featuredEdition.tagline}</p>
-            <div className="font-ui mt-3 inline-flex min-h-9 items-center gap-1.5 text-sm font-bold text-slate-100">
-              <span>View details</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </div>
-          </div>
-        </Link>
-      ) : null}
+              <p className="type-body-sm mt-1 text-stone-200">{featuredEdition.tagline}</p>
 
-      {/* Registered events only */}
+              <div className="font-ui mt-4 inline-flex items-center gap-2 text-sm font-bold text-amber-100">
+                <span>View details</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </div>
+            </Link>
+          ) : null}
+        </div>
+      </section>
+
+      {/* Visual hierarchy: Overline section bar + 8pt spacing cadence */}
       {currentUser && myRegisteredItems.length > 0 ? (
-        <section aria-labelledby="registered-heading" className="space-y-2.5" data-anim="card">
-          <div className="flex items-center justify-between">
-            <h2 id="registered-heading" className="font-ui text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-              Your registered events
-            </h2>
+        <section aria-labelledby="registered-heading" className="space-y-4" data-anim="card">
+          <div className="flex items-end justify-between border-b border-slate-200/80 pb-2 dark:border-slate-800/80">
+            <div className="space-y-1">
+              <p className="type-overline text-blue-700 dark:text-blue-300">Your schedule</p>
+              <h2 id="registered-heading" className="type-title text-slate-900 dark:text-slate-50">
+                Registered events
+              </h2>
+            </div>
             <Link
               to="/me/registrations"
               className="font-ui text-xs font-semibold text-blue-700 hover:underline dark:text-blue-400"
@@ -113,9 +128,9 @@ export function HomePage() {
               See all
             </Link>
           </div>
-          <div data-anim="stagger" className="grid gap-2.5 sm:grid-cols-2">
+          <div data-anim="stagger" className="grid gap-4 sm:grid-cols-2">
             {myRegisteredItems.slice(0, 4).map(({ reg, event }) => (
-              <div key={reg.id} className="space-y-1">
+              <div key={reg.id} className="space-y-2">
                 <EventCard event={event} />
                 <div className="flex justify-end px-1">
                   <StatusBadge status={reg.status} />
@@ -126,11 +141,23 @@ export function HomePage() {
         </section>
       ) : null}
 
-      {/* Latest notices */}
-      <section aria-labelledby="posts-heading" className="space-y-2.5" data-anim="card">
-        <h2 id="posts-heading" className="font-ui text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-          Latest notices
-        </h2>
+      {/* Latest club & wing notices */}
+      <section aria-labelledby="posts-heading" className="space-y-4" data-anim="card">
+        <div className="flex items-end justify-between border-b border-slate-200/80 pb-2 dark:border-slate-800/80">
+          <div className="space-y-1">
+            <p className="type-overline text-blue-700 dark:text-blue-300">Clubs & wings</p>
+            <h2 id="posts-heading" className="type-title text-slate-900 dark:text-slate-50">
+              Latest notices
+            </h2>
+          </div>
+          <Link
+            to="/clubs"
+            className="font-ui text-xs font-semibold text-blue-700 hover:underline dark:text-blue-400"
+          >
+            All clubs
+          </Link>
+        </div>
+
         <ListStateGuard
           state="ready"
           isEmpty={visiblePosts.length === 0}
@@ -139,13 +166,13 @@ export function HomePage() {
           emptyAction={
             <Link
               to="/clubs"
-              className="inline-flex min-h-10 items-center rounded-xl bg-blue-700 px-3.5 text-sm font-semibold text-white"
+              className="font-ui inline-flex min-h-12 items-center rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white"
             >
               Explore clubs
             </Link>
           }
         >
-          <div data-anim="stagger" className="space-y-2.5">
+          <div data-anim="stagger" className="space-y-4">
             {visiblePosts.map((post) => (
               <PostCard key={post.id} post={post} compact />
             ))}

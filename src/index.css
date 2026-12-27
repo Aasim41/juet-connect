@@ -40,43 +40,90 @@
 
 @layer base {
   :root {
-    --page-canvas: #f6f4ee;
-    --surface-card: #ffffff;
-    --shadow-card: 0 1px 2px rgba(24, 21, 16, 0.05), 0 4px 14px rgba(24, 21, 16, 0.035);
-    --shadow-card-hover: 0 6px 20px rgba(24, 21, 16, 0.08), 0 1px 3px rgba(24, 21, 16, 0.05);
+    --page-canvas: #f5f2eb;
+    --surface-card: rgba(255, 255, 255, 0.8);
+    --surface-glass-border: rgba(24, 21, 16, 0.085);
+    --surface-glass-highlight: rgba(255, 255, 255, 0.92);
+    --chrome-bg: rgba(248, 246, 240, 0.78);
+    --chrome-border: rgba(24, 21, 16, 0.09);
+
+    /* 8-point grid spacing tokens */
+    --grid-unit: 8px;
+    --space-1: 8px;
+    --space-2: 16px;
+    --space-3: 24px;
+    --space-4: 32px;
+    --space-5: 40px;
+    --space-6: 48px;
+    --space-8: 64px;
+
+    /* Modular type scale (mobile-first, ~1.22 ratio) */
+    --type-overline: 0.6875rem;
+    --type-caption: 0.75rem;
+    --type-body-sm: 0.875rem;
+    --type-body: 1rem;
+    --type-title-sm: 1.0625rem;
+    --type-title: 1.375rem;
+    --type-headline: 1.75rem;
+    --type-display: 2.25rem;
+
+    /* Layered tactile shadows */
+    --shadow-card:
+      inset 0 1px 0 var(--surface-glass-highlight),
+      0 1px 2px rgba(24, 21, 16, 0.04),
+      0 8px 24px -12px rgba(24, 21, 16, 0.09);
+    --shadow-card-hover:
+      inset 0 1px 0 var(--surface-glass-highlight),
+      0 2px 4px rgba(24, 21, 16, 0.06),
+      0 16px 32px -12px rgba(24, 21, 16, 0.14);
   }
 
   .dark {
-    --page-canvas: #141311;
-    --surface-card: #1e1c19;
-    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 14px rgba(0, 0, 0, 0.22);
-    --shadow-card-hover: 0 8px 24px rgba(0, 0, 0, 0.42), 0 1px 3px rgba(0, 0, 0, 0.3);
+    --page-canvas: #131210;
+    --surface-card: rgba(30, 28, 25, 0.74);
+    --surface-glass-border: rgba(246, 244, 238, 0.09);
+    --surface-glass-highlight: rgba(255, 250, 240, 0.08);
+    --chrome-bg: rgba(20, 19, 17, 0.78);
+    --chrome-border: rgba(246, 244, 238, 0.09);
+
+    --shadow-card:
+      inset 0 1px 0 var(--surface-glass-highlight),
+      0 1px 2px rgba(0, 0, 0, 0.42),
+      0 10px 28px -12px rgba(0, 0, 0, 0.52);
+    --shadow-card-hover:
+      inset 0 1px 0 var(--surface-glass-highlight),
+      0 4px 10px rgba(0, 0, 0, 0.48),
+      0 18px 36px -12px rgba(0, 0, 0, 0.6);
   }
 
   html {
-    font-size: 15px;
+    font-size: 16px;
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
   }
 
-  @media (min-width: 640px) {
-    html {
-      font-size: 16px;
-    }
-  }
-
   body {
     font-family: var(--font-sans);
-    font-size: 1rem;
+    font-size: var(--type-body);
     line-height: 1.5;
     min-height: 100vh;
     overflow-x: hidden;
-    background-image: radial-gradient(rgba(24, 21, 16, 0.035) 1px, transparent 1px);
-    background-size: 20px 20px;
+    background-color: var(--page-canvas);
+    /* Subtle natural ambient daylight wash (warm sage + sunlit parchment, zero neon/orbs) */
+    background-image:
+      linear-gradient(125deg, rgba(27, 77, 62, 0.065) 0%, transparent 46%),
+      linear-gradient(245deg, rgba(196, 152, 82, 0.085) 0%, transparent 44%),
+      linear-gradient(180deg, rgba(255, 253, 247, 0.55) 0%, transparent 28%);
+    background-attachment: fixed;
   }
 
   .dark body {
-    background-image: radial-gradient(rgba(246, 244, 238, 0.035) 1px, transparent 1px);
+    /* Soft directional studio ambient wash (warm forest sage + muted ochre, zero neon/orbs) */
+    background-image:
+      linear-gradient(125deg, rgba(79, 132, 108, 0.14) 0%, transparent 48%),
+      linear-gradient(245deg, rgba(196, 152, 82, 0.085) 0%, transparent 46%),
+      linear-gradient(180deg, rgba(246, 244, 238, 0.03) 0%, transparent 32%);
+    background-attachment: fixed;
   }
 
   h1, .font-editorial {
@@ -92,6 +139,142 @@
   .dark :focus-visible {
     outline-color: #79a48f;
   }
+}
+
+/* ---------------------------------------------------------------------------
+ * Modular Type Scale & Editorial Hierarchy Utilities
+ * --------------------------------------------------------------------------- */
+.type-display {
+  font-family: var(--font-display);
+  font-variation-settings: "opsz" 72;
+  font-size: var(--type-display);
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  font-weight: 800;
+}
+
+@media (min-width: 640px) {
+  .type-display {
+    font-size: 2.75rem;
+  }
+}
+
+.type-headline {
+  font-family: var(--font-display);
+  font-variation-settings: "opsz" 60;
+  font-size: var(--type-headline);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+}
+
+@media (min-width: 640px) {
+  .type-headline {
+    font-size: 2rem;
+  }
+}
+
+.type-title {
+  font-family: var(--font-display);
+  font-size: var(--type-title);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  font-weight: 700;
+}
+
+.type-title-sm {
+  font-size: var(--type-title-sm);
+  line-height: 1.32;
+  letter-spacing: -0.01em;
+  font-weight: 700;
+}
+
+.type-body {
+  font-size: var(--type-body);
+  line-height: 1.55;
+}
+
+.type-body-sm {
+  font-size: var(--type-body-sm);
+  line-height: 1.5;
+}
+
+.type-caption {
+  font-size: var(--type-caption);
+  line-height: 1.35;
+}
+
+.type-overline {
+  font-family: var(--font-ui);
+  font-size: var(--type-overline);
+  line-height: 1.2;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------------------------
+ * Layered Glass & Ambient Specular Surfaces
+ * --------------------------------------------------------------------------- */
+.glass-chrome {
+  background-color: var(--chrome-bg);
+  border-color: var(--chrome-border);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+}
+
+.glass-surface {
+  background-color: var(--surface-card);
+  border-color: var(--surface-glass-border);
+  backdrop-filter: blur(12px) saturate(125%);
+  -webkit-backdrop-filter: blur(12px) saturate(125%);
+  box-shadow: var(--shadow-card);
+}
+
+.glass-panel-hero {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 252, 245, 0.14) 0%,
+    rgba(22, 20, 17, 0.42) 100%
+  );
+  border: 1px solid rgba(255, 250, 240, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 245, 0.26),
+    0 16px 32px -12px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+}
+
+.glass-chip {
+  background-color: rgba(255, 252, 245, 0.14);
+  border: 1px solid rgba(255, 250, 240, 0.24);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* Full-bleed hero frame (edge-to-edge on phones, framed cleanly on sm+) */
+.hero-full-bleed {
+  position: relative;
+  overflow: hidden;
+  margin-inline: -16px;
+  margin-top: -16px;
+  border-bottom: 1px solid rgba(255, 250, 240, 0.16);
+}
+
+@media (min-width: 640px) {
+  .hero-full-bleed {
+    margin-inline: 0;
+    margin-top: 0;
+    border-radius: 24px;
+    border: 1px solid rgba(27, 77, 62, 0.24);
+    box-shadow: 0 24px 48px -24px rgba(20, 18, 14, 0.45);
+  }
+}
+
+.hero-ambient-scrim {
+  background:
+    linear-gradient(125deg, rgba(196, 152, 82, 0.22) 0%, transparent 42%),
+    linear-gradient(180deg, rgba(17, 48, 38, 0.62) 0%, rgba(19, 18, 16, 0.72) 56%, rgba(19, 18, 16, 0.94) 100%);
 }
 
 .font-ui {
@@ -134,7 +317,6 @@
 
 /* Tactile editorial card elevation */
 .card-editorial {
-  box-shadow: var(--shadow-card);
   transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 180ms ease;

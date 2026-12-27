@@ -79,14 +79,14 @@ export function Layout() {
       className={`min-h-screen overflow-x-hidden transition-colors duration-300 ${
         activeWorld
           ? activeWorld.pageClass
-          : 'bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100'
+          : 'text-slate-900 dark:text-slate-100'
       }`}
       style={activeWorld ? { color: activeWorld.textPrimary } : undefined}
     >
-      {/* Minimal mobile-first top bar (safe-top keeps it cleanly below Android status bar + built-in Back button on every sub-page) */}
+      {/* Glass mobile-first top bar on 8pt grid (h-16 = 64px) */}
       <header
-        className={`safe-top sticky top-0 z-30 border-b backdrop-blur transition-colors duration-300 ${
-          activeWorld ? '' : 'border-slate-200 bg-white/95 dark:border-slate-800 dark:bg-slate-900/95'
+        className={`safe-top sticky top-0 z-30 border-b transition-colors duration-300 ${
+          activeWorld ? 'backdrop-blur' : 'glass-chrome'
         }`}
         style={
           activeWorld
@@ -94,7 +94,7 @@ export function Layout() {
             : undefined
         }
       >
-        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-2 px-3 sm:px-4">
+        <div className="mx-auto flex h-16 max-w-3xl items-center justify-between gap-2 px-4">
           <div className="flex min-w-0 items-center gap-1.5">
             {!isHome ? (
               <button
@@ -172,15 +172,15 @@ export function Layout() {
         </div>
       </header>
 
-      {/* Main content (compact mobile-first spacing across all pages) */}
-      <main className="mx-auto w-full max-w-3xl px-3 pb-6 pt-3.5 sm:px-4">
+      {/* Main content on 8pt grid (px-4 = 16px, pt-4 = 16px, pb-8 = 32px) */}
+      <main className="mx-auto w-full max-w-3xl px-4 pb-8 pt-4 sm:pt-6">
         <Outlet />
       </main>
 
-      {/* Footer (clearly visible above bottom navbar when scrolled to bottom) */}
+      {/* Footer (96px bottom clearance above glass bottom navbar) */}
       <footer
-        className={`mx-auto max-w-3xl border-t px-3 pt-4 text-xs sm:px-4 ${hideBottomBar ? 'pb-8' : 'pb-24'} ${
-          activeWorld ? '' : 'border-slate-200 text-slate-500 dark:border-slate-800 dark:text-slate-400'
+        className={`mx-auto max-w-3xl border-t px-4 pt-6 type-caption ${hideBottomBar ? 'pb-8' : 'pb-24'} ${
+          activeWorld ? '' : 'border-slate-200/80 text-slate-500 dark:border-slate-800/80 dark:text-slate-400'
         }`}
         style={
           activeWorld
@@ -210,12 +210,12 @@ export function Layout() {
         </div>
       </footer>
 
-      {/* Unified bottom navigation bar (transforms smoothly inside themed worlds) */}
+      {/* Layered glass bottom navigation bar on 8pt grid (min-h-16 = 64px) */}
       {!hideBottomBar ? (
         <nav
           aria-label="Main navigation"
-          className={`safe-bottom fixed inset-x-0 bottom-0 z-30 border-t backdrop-blur transition-colors duration-300 ${
-            activeWorld ? '' : 'border-slate-200 bg-white/98 dark:border-slate-800 dark:bg-slate-900/98'
+          className={`safe-bottom fixed inset-x-0 bottom-0 z-30 border-t transition-colors duration-300 ${
+            activeWorld ? 'backdrop-blur' : 'glass-chrome'
           }`}
           style={
             activeWorld
@@ -236,7 +236,7 @@ export function Layout() {
                   to={item.to}
                   end={item.end}
                   className={({ isActive }) =>
-                    `font-ui relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-semibold tracking-tight transition-colors active:scale-95 sm:text-xs ${
+                    `font-ui relative flex min-h-16 flex-col items-center justify-center gap-1 px-2 text-[11px] font-semibold tracking-tight transition-colors active:scale-95 ${
                       activeWorld
                         ? ''
                         : isActive

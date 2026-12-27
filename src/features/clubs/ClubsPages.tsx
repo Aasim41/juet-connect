@@ -57,9 +57,13 @@ export function ClubsPage() {
   });
 
   return (
-    <div ref={rootRef} className="space-y-3.5">
+    <div ref={rootRef} className="space-y-6">
       <div data-anim="header">
-        <PageHeader title="Clubs" subtitle="Find your group and stop missing announcements." />
+        <PageHeader
+          overline="Directory"
+          title="Clubs"
+          subtitle="Find your group and stop missing announcements."
+        />
       </div>
 
       <div className="relative">
@@ -97,26 +101,26 @@ export function ClubsPage() {
         emptyTitle="No matching clubs"
         emptyBody="Try clearing your search or choosing All."
       >
-        <div className="space-y-4">
+        <div className="space-y-6">
           {groupKeys.map((group) => {
             const groupClubs = filtered.filter((club) => (club.parentBody || 'Campus Clubs') === group);
             const note = UMBRELLA_NOTES[group];
             return (
-              <section key={group} className="space-y-2">
-                <div className="flex flex-col gap-0.5 px-0.5">
+              <section key={group} className="space-y-3">
+                <div className="flex flex-col gap-1 border-b border-slate-200/80 pb-2 dark:border-slate-800/80">
                   <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                    <h2 className="type-overline text-slate-600 dark:text-slate-300">
                       {group}
                     </h2>
-                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    <span className="font-mono-tech text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                       {groupClubs.length}
                     </span>
                   </div>
                   {note ? (
-                    <p className="text-xs text-slate-500 dark:text-slate-400">{note}</p>
+                    <p className="type-caption text-slate-500 dark:text-slate-400">{note}</p>
                   ) : null}
                 </div>
-                <div className="grid gap-2.5 sm:grid-cols-2">
+                <div className="grid gap-4 sm:grid-cols-2">
                   {groupClubs.map((club) => (
                     <Link key={club.id} to={`/clubs/${club.slug}`} className="block">
                       <Card className="h-full rounded-xl p-3 transition-colors hover:border-blue-300 dark:hover:border-blue-800">

@@ -29,15 +29,16 @@ export function EventsPage() {
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 
   return (
-    <div ref={rootRef} className="space-y-4">
+    <div ref={rootRef} className="space-y-6">
       <div data-anim="header">
         <PageHeader
+          overline="Campus calendar"
           title="Events"
-          subtitle="Fests and standalone flagship campus events — tap any card to open its themed world."
+          subtitle="Fests and standalone flagship campus events."
           action={
             <Link
               to="/archive"
-              className="font-ui inline-flex min-h-8 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              className="font-ui glass-surface inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <Archive className="h-3.5 w-3.5" aria-hidden="true" />
               Archive
@@ -60,13 +61,15 @@ export function EventsPage() {
           </Link>
         }
       >
-        <div className="space-y-4">
+        <div className="space-y-6">
           {activeEditions.length > 0 ? (
-            <section className="space-y-2.5">
-              <h2 className="font-ui text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Fests
-              </h2>
-              <div data-anim="stagger" className="grid gap-3">
+            <section className="space-y-4">
+              <div className="border-b border-slate-200/80 pb-2 dark:border-slate-800/80">
+                <h2 className="type-overline text-slate-500 dark:text-slate-400">
+                  Flagship fests
+                </h2>
+              </div>
+              <div data-anim="stagger" className="grid gap-4">
                 {activeEditions.map((ed) => {
                   const world = getFestWorldPalette(ed.festSlug, ed.year, ed.theme.primary, ed.theme.accent);
                   const countdown = formatCountdownLabel(ed.startsOn, nowMs);
@@ -145,11 +148,13 @@ export function EventsPage() {
           ) : null}
 
           {standaloneEvents.length > 0 ? (
-            <section className="space-y-2.5">
-              <h2 className="font-ui text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Standalone events
-              </h2>
-              <div data-anim="stagger" className="grid gap-3">
+            <section className="space-y-4">
+              <div className="border-b border-slate-200/80 pb-2 dark:border-slate-800/80">
+                <h2 className="type-overline text-slate-500 dark:text-slate-400">
+                  Standalone events
+                </h2>
+              </div>
+              <div data-anim="stagger" className="grid gap-4">
                 {standaloneEvents.map((ev) => {
                   const isPast = new Date(ev.endsAt).getTime() < nowMs;
                   const countdown = formatCountdownLabel(ev.startsAt, nowMs);
@@ -158,7 +163,7 @@ export function EventsPage() {
                     <Link
                       key={ev.id}
                       to={`/events/${ev.id}`}
-                      className="card-interactive relative block overflow-hidden rounded-2xl border border-slate-300 bg-white text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50"
+                      className="card-interactive glass-surface relative block overflow-hidden rounded-2xl border text-slate-900 dark:text-slate-50"
                     >
                       {ev.bannerUrl ? (
                         <img
