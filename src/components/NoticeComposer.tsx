@@ -1,5 +1,6 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { ImagePlus, Lock, X } from 'lucide-react';
+import { compressImageToWebp } from '../lib/image';
 import { Button } from './ui/Primitives';
 import type { PostAudience } from '../lib/types';
 
@@ -32,24 +33,26 @@ export function NoticeComposer({
   onCancelEdit?: () => void;
 }) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [compressing, setCompressing] = useState(false);
+  const [imageError, setImageError] = useState<string | null>(null);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      return;
+    setImageError(null);
+    setCompressing(true);
+    try {
+      const compressed = await compressImageToWebp(file);
+      onChange({
+        ...draft,
+        imageUrl: compressed.dataUrl,
+        imageName: compressed.name,
+      });
+    } catch (err) {
+      setImageError(err instanceof Error ? err.message : 'Could not attach image.');
+    } finally {
+      setCompressing(false);
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        onChange({
-          ...draft,
-          imageUrl: reader.result,
-          imageName: file.name,
-        });
-      }
-    };
-    reader.readAsDataURL(file);
   };
 
   return (
@@ -148,13 +151,20 @@ export function NoticeComposer({
         />
         <Button
           variant="secondary"
+          disabled={compressing}
           onClick={() => fileInputRef.current?.click()}
           className="min-h-10 px-3 text-sm"
         >
           <ImagePlus className="h-4 w-4" aria-hidden="true" />
-          {draft.imageUrl ? 'Replace photo' : 'Attach photo'}
+          {compressing ? 'Compressing…' : draft.imageUrl ? 'Replace photo' : 'Attach photo'}
         </Button>
       </div>
+
+      {imageError ? (
+        <p role="alert" className="text-xs font-semibold text-rose-700 dark:text-rose-400">
+          {imageError}
+        </p>
+      ) : null}
 
       {draft.audience === 'members' ? (
         <p className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">

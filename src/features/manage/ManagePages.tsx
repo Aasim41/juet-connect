@@ -8,6 +8,7 @@ import type { NoticeDraft } from '../../components/NoticeComposer';
 import { Badge, Button, Card, PageHeader, StatusBadge } from '../../components/ui/Primitives';
 import { downloadCsv } from '../../lib/csv';
 import { parseIstDateTimeLocal } from '../../lib/dates';
+import { compressImageToWebp } from '../../lib/image';
 import { evaluateFestTheme } from '../../lib/theme';
 import type { CustomQuestion, EventKind } from '../../lib/types';
 
@@ -439,15 +440,15 @@ export function ManageClubPage() {
                   className="sr-only"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
-                    if (!file || !file.type.startsWith('image/')) return;
-                    const reader = new FileReader();
-                    reader.onload = () => {
-                      if (typeof reader.result === 'string') {
-                        setEvBannerUrl(reader.result);
-                        setEvBannerName(file.name);
-                      }
-                    };
-                    reader.readAsDataURL(file);
+                    if (!file) return;
+                    void compressImageToWebp(file)
+                      .then((compressed) => {
+                        setEvBannerUrl(compressed.dataUrl);
+                        setEvBannerName(compressed.name);
+                      })
+                      .catch(() => {
+                        // Silently leave previous banner intact on invalid file
+                      });
                   }}
                 />
                 <Button

@@ -168,6 +168,15 @@ const USER_STORAGE_KEY = 'juet-connect-user';
 const MEMBERSHIPS_STORAGE_KEY = 'juet-connect-memberships';
 const REPLIES_STORAGE_KEY = 'juet-connect-replies';
 const READS_STORAGE_KEY = 'juet-connect-reads';
+const POSTS_STORAGE_KEY = 'juet-connect-posts';
+const EVENTS_STORAGE_KEY = 'juet-connect-events';
+const REGISTRATIONS_STORAGE_KEY = 'juet-connect-registrations';
+const TEAMS_STORAGE_KEY = 'juet-connect-teams';
+const NOTIFICATIONS_STORAGE_KEY = 'juet-connect-notifications';
+const REPORTS_STORAGE_KEY = 'juet-connect-reports';
+const AUDIT_STORAGE_KEY = 'juet-connect-audit';
+const CLUBS_STORAGE_KEY = 'juet-connect-clubs';
+const EDITIONS_STORAGE_KEY = 'juet-connect-editions';
 
 const ORGANISER_USER_IDS = new Set(['u-org']);
 
@@ -216,25 +225,37 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [hasSeenNotifPrompt, setHasSeenNotifPrompt] = useState(false);
   const [notificationPromptOpen, setNotificationPromptOpen] = useState(false);
 
-  const [clubs, setClubs] = useState<Club[]>(INITIAL_CLUBS);
+  const [clubs, setClubs] = useState<Club[]>(() => loadJson<Club[]>(CLUBS_STORAGE_KEY, INITIAL_CLUBS));
   const [memberships, setMemberships] = useState<ClubMembership[]>(() =>
     loadJson<ClubMembership[]>(MEMBERSHIPS_STORAGE_KEY, INITIAL_MEMBERSHIPS),
   );
   const [fests] = useState<Fest[]>(INITIAL_FESTS);
-  const [editions, setEditions] = useState<FestEdition[]>(INITIAL_EDITIONS);
-  const [events, setEvents] = useState<EventItem[]>(INITIAL_EVENTS);
-  const [teams, setTeams] = useState<Team[]>(INITIAL_TEAMS);
-  const [registrations, setRegistrations] = useState<Registration[]>(INITIAL_REGISTRATIONS);
-  const [posts, setPosts] = useState<Post[]>(INITIAL_POSTS);
+  const [editions, setEditions] = useState<FestEdition[]>(() =>
+    loadJson<FestEdition[]>(EDITIONS_STORAGE_KEY, INITIAL_EDITIONS),
+  );
+  const [events, setEvents] = useState<EventItem[]>(() =>
+    loadJson<EventItem[]>(EVENTS_STORAGE_KEY, INITIAL_EVENTS),
+  );
+  const [teams, setTeams] = useState<Team[]>(() => loadJson<Team[]>(TEAMS_STORAGE_KEY, INITIAL_TEAMS));
+  const [registrations, setRegistrations] = useState<Registration[]>(() =>
+    loadJson<Registration[]>(REGISTRATIONS_STORAGE_KEY, INITIAL_REGISTRATIONS),
+  );
+  const [posts, setPosts] = useState<Post[]>(() => loadJson<Post[]>(POSTS_STORAGE_KEY, INITIAL_POSTS));
   const [replies, setReplies] = useState<PostReply[]>(() =>
     loadJson<PostReply[]>(REPLIES_STORAGE_KEY, INITIAL_POST_REPLIES),
   );
   const [readReceipts, setReadReceipts] = useState<PostReadReceipt[]>(() =>
     loadJson<PostReadReceipt[]>(READS_STORAGE_KEY, INITIAL_POST_READS),
   );
-  const [notifications, setNotifications] = useState<AppNotification[]>(INITIAL_NOTIFICATIONS);
-  const [reports, setReports] = useState<ReportItem[]>(INITIAL_REPORTS);
-  const [auditLog, setAuditLog] = useState<AuditLogEntry[]>(INITIAL_AUDIT_LOG);
+  const [notifications, setNotifications] = useState<AppNotification[]>(() =>
+    loadJson<AppNotification[]>(NOTIFICATIONS_STORAGE_KEY, INITIAL_NOTIFICATIONS),
+  );
+  const [reports, setReports] = useState<ReportItem[]>(() =>
+    loadJson<ReportItem[]>(REPORTS_STORAGE_KEY, INITIAL_REPORTS),
+  );
+  const [auditLog, setAuditLog] = useState<AuditLogEntry[]>(() =>
+    loadJson<AuditLogEntry[]>(AUDIT_STORAGE_KEY, INITIAL_AUDIT_LOG),
+  );
   const [settings, setSettings] = useState<AppSettings>(INITIAL_SETTINGS);
   const [reportedKeys, setReportedKeys] = useState<Set<string>>(() => new Set());
 
@@ -273,6 +294,42 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     saveJson(READS_STORAGE_KEY, readReceipts);
   }, [readReceipts]);
+
+  useEffect(() => {
+    saveJson(CLUBS_STORAGE_KEY, clubs);
+  }, [clubs]);
+
+  useEffect(() => {
+    saveJson(EDITIONS_STORAGE_KEY, editions);
+  }, [editions]);
+
+  useEffect(() => {
+    saveJson(EVENTS_STORAGE_KEY, events);
+  }, [events]);
+
+  useEffect(() => {
+    saveJson(POSTS_STORAGE_KEY, posts);
+  }, [posts]);
+
+  useEffect(() => {
+    saveJson(REGISTRATIONS_STORAGE_KEY, registrations);
+  }, [registrations]);
+
+  useEffect(() => {
+    saveJson(TEAMS_STORAGE_KEY, teams);
+  }, [teams]);
+
+  useEffect(() => {
+    saveJson(NOTIFICATIONS_STORAGE_KEY, notifications);
+  }, [notifications]);
+
+  useEffect(() => {
+    saveJson(REPORTS_STORAGE_KEY, reports);
+  }, [reports]);
+
+  useEffect(() => {
+    saveJson(AUDIT_STORAGE_KEY, auditLog);
+  }, [auditLog]);
 
   useEffect(() => {
     if (!toast) return;
@@ -1140,10 +1197,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const deleteAccount = useCallback(() => {
+    const uid = currentUser?.id;
+    if (uid) {
+      setMemberships((prev) => prev.filter((m) => m.userId !== uid));
+      setReplies((prev) => prev.filter((r) => r.authorId !== uid));
+      setReadReceipts((prev) => prev.filter((r) => r.userId !== uid));
+      setRegistrations((prev) => prev.filter((r) => r.userId !== uid));
+    }
     setCurrentUser(null);
     saveJson(USER_STORAGE_KEY, null);
     showToast('Account deleted. All personal data removed.');
-  }, [showToast]);
+  }, [currentUser?.id, showToast]);
 
   const value: AppContextValue = {
     role,

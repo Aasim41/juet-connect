@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="JUET Connect">
+  <rect width="512" height="512" rx="112" fill="#1b4d3e" />
+  <path d="M168 352V240c0-48.6 39.4-88 88-88s88 39.4 88 88v112" fill="none" stroke="#f5f2eb" stroke-width="34" stroke-linecap="round" />
+  <path d="M214 352v-88c0-23.2 18.8-42 42-42s42 18.8 42 42v88" fill="none" stroke="#cfa65a" stroke-width="26" stroke-linecap="round" />
+  <line x1="136" y1="352" x2="376" y2="352" stroke="#f5f2eb" stroke-width="28" stroke-linecap="round" />
+</svg>

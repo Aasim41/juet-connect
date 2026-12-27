@@ -1,0 +1,19 @@
+{
+  "name": "JUET Connect",
+  "short_name": "JUET Connect",
+  "description": "Unofficial, student-built app for JUET Guna clubs, wings, fests, events and notices.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f2eb",
+  "theme_color": "#1b4d3e",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { ArrowLeft, Bell, CalendarDays, Compass, Home, LayoutDashboard, Monitor, Moon, Sun, User, Users, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Bell, CalendarDays, Compass, Home, LayoutDashboard, Monitor, Moon, Sun, User, Users, WifiOff, X } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from './store';
 import { AppLogo } from '../components/EntityLogo';
@@ -32,7 +32,21 @@ export function Layout() {
   const toastVisible = Boolean(toast && !notificationPromptOpen);
   const activeWorld = resolveActivePageWorld(location.pathname);
   const isHome = location.pathname === '/';
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator === 'undefined' ? true : navigator.onLine,
+  );
   useToastMotion(toastRef, toastVisible);
+
+  useEffect(() => {
+    const goOnline = () => setIsOnline(true);
+    const goOffline = () => setIsOnline(false);
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    return () => {
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', goOffline);
+    };
+  }, []);
 
   // Scroll to top smoothly when navigating between routes
   useEffect(() => {
@@ -171,6 +185,19 @@ export function Layout() {
           </div>
         </div>
       </header>
+
+      {/* Offline read-only indicator */}
+      {!isOnline ? (
+        <div
+          role="status"
+          className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-center text-xs font-semibold text-amber-950 dark:border-amber-800 dark:bg-amber-950/70 dark:text-amber-100"
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
+            You are offline — showing saved campus data (read-only).
+          </span>
+        </div>
+      ) : null}
 
       {/* Main content on 8pt grid (px-4 = 16px, pt-4 = 16px, pb-8 = 32px) */}
       <main className="mx-auto w-full max-w-3xl px-4 pb-8 pt-4 sm:pt-6">

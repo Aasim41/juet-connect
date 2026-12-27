@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { backendApi } from './api';
 import { escapeCsvCell } from './csv';
 import { formatIstTimestamp, formatPaise, formatRelativeTime, parseIstDateTimeLocal } from './dates';
 import { normalizeEnrolmentNo, normalizeUtr, suggestEnrolmentFromEmail } from './enrolment';
+import { fitImageDimensions } from './image';
 import { evaluateFestTheme } from './theme';
 
 describe('theme contrast checks', () => {
@@ -64,5 +66,31 @@ describe('IST date helpers', () => {
     expect(out).toMatch(/8:00 pm IST/i);
     expect(out.toLowerCase()).not.toContain('ago');
     expect(formatRelativeTime('2026-12-26T14:30:00.000Z')).toBe(out);
+  });
+});
+
+describe('image compression and API helpers', () => {
+  it('scales oversized images proportionally within 1600px', () => {
+    expect(fitImageDimensions(3200, 1600, 1600)).toEqual({ width: 1600, height: 800 });
+    expect(fitImageDimensions(800, 600, 1600)).toEqual({ width: 800, height: 600 });
+  });
+
+  it('always builds public activity payloads (members_only: false)', () => {
+    const payload = backendApi.buildEventPayload({
+      clubId: 'club-csi-dev',
+      editionId: null,
+      kind: 'workshop',
+      title: 'Intro to Rust',
+      description: 'Hands-on session',
+      venue: 'LT-3',
+      startsAt: '2027-01-20T11:30:00.000Z',
+      endsAt: '2027-01-20T13:30:00.000Z',
+      regClosesAt: '2027-01-20T11:00:00.000Z',
+      capacity: 50,
+      feePaise: 0,
+      feeBasis: 'person',
+      upiId: null,
+    });
+    expect(payload.members_only).toBe(false);
   });
 });
