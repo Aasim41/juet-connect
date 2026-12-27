@@ -81,9 +81,8 @@ export const PAGE_WORLD_THEMES: Record<PageWorldTheme['id'], PageWorldTheme> = {
 
 export function resolveActivePageWorld(pathname: string): PageWorldTheme | null {
   if (pathname.startsWith('/fests/tachyon/2026')) return PAGE_WORLD_THEMES['tachyon-2026'];
-  if (pathname.startsWith('/fests/tachyon/2027')) return PAGE_WORLD_THEMES['tachyon-2027'];
   if (pathname.startsWith('/fests/dequinox/2026')) return PAGE_WORLD_THEMES['dequinox-2026'];
-  if (pathname.startsWith('/fests/dequinox/2027')) return PAGE_WORLD_THEMES['dequinox-2027'];
-  if (pathname.startsWith('/events/evt-cine-sanskriti')) return PAGE_WORLD_THEMES['cine-sanskriti'];
+  // Only concluded/decided Cine Sanskriti 2026 gets the 35mm cinema world; 2027 theme is TBD
+  if (pathname === '/events/evt-cine-sanskriti') return PAGE_WORLD_THEMES['cine-sanskriti'];
   return null;
 }

@@ -103,18 +103,26 @@ export function MePage() {
                   {role !== 'student' ? <Badge tone="slate" >{role}</Badge> : null}
                 </div>
               </div>
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setFullName(currentUser.fullName);
-                  setPhone(currentUser.phone ?? '');
-                  setBranch(currentUser.branch ?? '');
-                  setYear(currentUser.year ?? 1);
-                  setEditing((prev) => !prev);
-                }}
-              >
-                {editing ? 'Cancel' : 'Edit profile'}
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setFullName(currentUser.fullName);
+                    setPhone(currentUser.phone ?? '');
+                    setBranch(currentUser.branch ?? '');
+                    setYear(currentUser.year ?? 1);
+                    setEditing((prev) => !prev);
+                  }}
+                >
+                  {editing ? 'Cancel' : 'Edit profile'}
+                </Button>
+                <Link
+                  to="/onboarding?next=/me"
+                  className="font-ui inline-flex min-h-10 items-center rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                >
+                  Onboarding
+                </Link>
+              </div>
             </div>
 
             {editing ? (

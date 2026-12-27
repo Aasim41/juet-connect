@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { Bell, CalendarDays, Compass, Home, LayoutDashboard, Moon, Sun, User, Users, X } from 'lucide-react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { ArrowLeft, Bell, CalendarDays, Compass, Home, LayoutDashboard, Moon, Sun, User, Users, X } from 'lucide-react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from './store';
 import { AppLogo } from '../components/EntityLogo';
 import { Button } from '../components/ui/Primitives';
@@ -26,15 +26,32 @@ export function Layout() {
     dismissNotificationPrompt,
   } = useApp();
   const location = useLocation();
+  const navigate = useNavigate();
   const toastRef = useRef<HTMLDivElement | null>(null);
   const toastVisible = Boolean(toast && !notificationPromptOpen);
   const activeWorld = resolveActivePageWorld(location.pathname);
+  const isHome = location.pathname === '/';
   useToastMotion(toastRef, toastVisible);
 
   // Scroll to top smoothly when navigating between routes
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [location.pathname]);
+
+  // Listen for native Android back button fallback when SPA history is empty
+  useEffect(() => {
+    const onGoHome = () => navigate('/', { replace: true });
+    window.addEventListener('juet-go-home', onGoHome);
+    return () => window.removeEventListener('juet-go-home', onGoHome);
+  }, [navigate]);
+
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate('/');
+    }
+  };
 
   // Keep mobile status bar / browser theme-color synced with the active themed world
   useEffect(() => {
@@ -65,9 +82,9 @@ export function Layout() {
       }`}
       style={activeWorld ? { color: activeWorld.textPrimary } : undefined}
     >
-      {/* Minimal mobile-first top bar (transforms smoothly inside themed fest/event worlds) */}
+      {/* Minimal mobile-first top bar (safe-top keeps it cleanly below Android status bar + built-in Back button on every sub-page) */}
       <header
-        className={`sticky top-0 z-30 border-b backdrop-blur transition-colors duration-300 ${
+        className={`safe-top sticky top-0 z-30 border-b backdrop-blur transition-colors duration-300 ${
           activeWorld ? '' : 'border-slate-200 bg-white/95 dark:border-slate-800 dark:bg-slate-900/95'
         }`}
         style={
@@ -77,22 +94,39 @@ export function Layout() {
         }
       >
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-2 px-3 sm:px-4">
-          <Link to="/" className="flex min-h-10 items-center gap-2">
-            <AppLogo size={32} />
-            <span className="leading-tight">
-              <span className="font-editorial block text-base font-bold leading-none tracking-tight sm:text-lg">
-                JUET Connect
-              </span>
-              <span
-                className={`font-ui mt-0.5 block text-[10px] font-medium uppercase tracking-wider ${
-                  activeWorld ? '' : 'text-slate-500 dark:text-slate-400'
+          <div className="flex min-w-0 items-center gap-1.5">
+            {!isHome ? (
+              <button
+                type="button"
+                onClick={handleBack}
+                aria-label="Go back"
+                className={`-ml-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors ${
+                  activeWorld
+                    ? 'hover:bg-white/10'
+                    : 'text-slate-800 hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-slate-800'
                 }`}
-                style={activeWorld ? { color: activeWorld.textMuted } : undefined}
+                style={activeWorld ? { color: activeWorld.accent } : undefined}
               >
-                Unofficial • Student-built
+                <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+              </button>
+            ) : null}
+            <Link to="/" className="flex min-h-10 min-w-0 items-center gap-2">
+              <AppLogo size={32} />
+              <span className="min-w-0 leading-tight">
+                <span className="font-editorial block truncate text-base font-bold leading-none tracking-tight sm:text-lg">
+                  JUET Connect
+                </span>
+                <span
+                  className={`font-ui mt-0.5 block truncate text-[10px] font-medium uppercase tracking-wider ${
+                    activeWorld ? '' : 'text-slate-500 dark:text-slate-400'
+                  }`}
+                  style={activeWorld ? { color: activeWorld.textMuted } : undefined}
+                >
+                  Unofficial • Student-built
+                </span>
               </span>
-            </span>
-          </Link>
+            </Link>
+          </div>
 
           <div className="flex items-center gap-0.5">
             <button
@@ -131,13 +165,13 @@ export function Layout() {
       </header>
 
       {/* Main content (compact mobile-first spacing across all pages) */}
-      <main className={`mx-auto w-full max-w-3xl px-3 pt-3.5 sm:px-4 ${hideBottomBar ? 'pb-8' : 'pb-20'}`}>
+      <main className="mx-auto w-full max-w-3xl px-3 pb-6 pt-3.5 sm:px-4">
         <Outlet />
       </main>
 
-      {/* Footer */}
+      {/* Footer (clearly visible above bottom navbar when scrolled to bottom) */}
       <footer
-        className={`mx-auto max-w-3xl border-t px-3 py-5 text-xs sm:px-4 ${hideBottomBar ? 'pb-8' : 'pb-20'} ${
+        className={`mx-auto max-w-3xl border-t px-3 pt-4 text-xs sm:px-4 ${hideBottomBar ? 'pb-8' : 'pb-24'} ${
           activeWorld ? '' : 'border-slate-200 text-slate-500 dark:border-slate-800 dark:text-slate-400'
         }`}
         style={
@@ -148,10 +182,13 @@ export function Layout() {
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Compass className="h-4 w-4" aria-hidden="true" />
+            <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>JUET Connect — unofficial, student-built campus app.</span>
           </div>
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <Link to="/archive" className="underline-offset-2 hover:underline">
+              Archive
+            </Link>
             <Link to="/privacy" className="underline-offset-2 hover:underline">
               Privacy
             </Link>

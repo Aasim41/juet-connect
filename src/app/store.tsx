@@ -10,6 +10,7 @@ import {
   INITIAL_MEMBERSHIPS,
   INITIAL_NOTIFICATIONS,
   INITIAL_POSTS,
+  INITIAL_POST_REPLIES,
   INITIAL_REGISTRATIONS,
   INITIAL_REPORTS,
   INITIAL_SETTINGS,
@@ -32,6 +33,7 @@ import type {
   ListViewState,
   Post,
   PostAudience,
+  PostReply,
   Profile,
   Registration,
   ReportItem,
@@ -60,6 +62,7 @@ interface AppContextValue {
   teams: Team[];
   registrations: Registration[];
   posts: Post[];
+  replies: PostReply[];
   notifications: AppNotification[];
   reports: ReportItem[];
   auditLog: AuditLogEntry[];
@@ -74,6 +77,7 @@ interface AppContextValue {
     branch: string;
     year: number;
     phone: string;
+    residence?: string;
     onboarded?: boolean;
   }) => void;
   joinClub: (clubId: string) => void;
@@ -109,6 +113,8 @@ interface AppContextValue {
     imageName?: string | null,
   ) => void;
   deletePost: (postId: string) => void;
+  addReply: (postId: string, body: string) => void;
+  deleteReply: (replyId: string) => void;
   createEvent: (params: {
     clubId: string | null;
     editionId: string | null;
@@ -182,6 +188,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [teams, setTeams] = useState<Team[]>(INITIAL_TEAMS);
   const [registrations, setRegistrations] = useState<Registration[]>(INITIAL_REGISTRATIONS);
   const [posts, setPosts] = useState<Post[]>(INITIAL_POSTS);
+  const [replies, setReplies] = useState<PostReply[]>(INITIAL_POST_REPLIES);
   const [notifications, setNotifications] = useState<AppNotification[]>(INITIAL_NOTIFICATIONS);
   const [reports, setReports] = useState<ReportItem[]>(INITIAL_REPORTS);
   const [auditLog, setAuditLog] = useState<AuditLogEntry[]>(INITIAL_AUDIT_LOG);
@@ -282,6 +289,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       branch: string;
       year: number;
       phone: string;
+      residence?: string;
       onboarded?: boolean;
     }) => {
       if (role === 'visitor') return;
@@ -294,6 +302,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           branch: updates.branch.trim() || null,
           year: updates.year,
           phone: updates.phone.trim() || null,
+          residence: updates.residence?.trim() || null,
           onboarded: updates.onboarded ?? true,
         },
       }));
@@ -770,6 +779,33 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [showToast],
   );
 
+  const addReply = useCallback(
+    (postId: string, rawBody: string) => {
+      const body = rawBody.trim();
+      if (!body || !currentUser) return;
+      const newReply: PostReply = {
+        id: `reply-${Date.now()}`,
+        postId,
+        authorId: currentUser.id,
+        authorName: currentUser.fullName,
+        authorRole: role === 'visitor' ? 'student' : role,
+        body: body.slice(0, 800),
+        createdAt: new Date().toISOString(),
+      };
+      setReplies((prev) => [...prev, newReply]);
+      showToast('Reply posted.');
+    },
+    [currentUser, role, showToast],
+  );
+
+  const deleteReply = useCallback(
+    (replyId: string) => {
+      setReplies((prev) => prev.filter((r) => r.id !== replyId));
+      showToast('Reply deleted.');
+    },
+    [showToast],
+  );
+
   const createEvent = useCallback(
     (params: {
       clubId: string | null;
@@ -1018,6 +1054,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     teams,
     registrations,
     posts,
+    replies,
     notifications,
     reports,
     auditLog,
@@ -1040,6 +1077,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     createPost,
     editPost,
     deletePost,
+    addReply,
+    deleteReply,
     createEvent,
     cancelEvent,
     updateEditionTheme,

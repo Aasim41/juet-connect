@@ -200,9 +200,9 @@ export function EventDetailPage() {
         {isArchived ? 'Back to archive' : 'Back to events'}
       </Link>
 
-      {/* Poster header (cinematic 35mm film-strip marquee for Cine Sanskriti) */}
+      {/* Poster header (35mm cinema artwork only on concluded Cine Sanskriti 2026; 2027 theme is TBD) */}
       {(() => {
-        const isCinema = event.title.toLowerCase().includes('cine sanskriti');
+        const isCinema = isArchived && event.title.toLowerCase().includes('cine sanskriti');
         return (
           <div
             className="relative flex min-h-40 flex-col justify-end overflow-hidden rounded-2xl border text-white shadow-sm"

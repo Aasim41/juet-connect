@@ -80,69 +80,30 @@ export function HomePage() {
         />
       </div>
 
-      {/* Current live fest banner — opens its dedicated themed page */}
+      {/* Current upcoming fest banner — honest TBD styling when theme/activities aren't decided yet */}
       {featuredEdition && themeCheck ? (
         <Link
           data-anim="hero"
           to={`/fests/${featuredEdition.festSlug}/${featuredEdition.year}`}
-          className="card-interactive relative block overflow-hidden rounded-2xl border shadow-sm"
-          style={{
-            backgroundColor: featuredEdition.theme.primary,
-            borderColor: featuredEdition.theme.accent,
-            color: themeCheck.primaryText,
-          }}
+          className="card-interactive relative block overflow-hidden rounded-2xl border border-slate-300 bg-slate-900 text-slate-50 shadow-sm dark:border-slate-700"
         >
-          <img
-            src={
-              featuredEdition.festSlug === 'dequinox' && featuredEdition.year === 2027
-                ? '/themes/dequinox-2027-velvet.webp'
-                : '/themes/tachyon-2027-blueprint.webp'
-            }
-            alt=""
-            className="absolute inset-0 h-full w-full object-cover object-center"
-          />
-          <div
-            className="relative p-4 sm:p-5"
-            style={{
-              background:
-                'linear-gradient(180deg, rgba(25,6,11,0.28) 0%, rgba(25,6,11,0.66) 56%, rgba(20,5,9,0.94) 100%)',
-            }}
-          >
+          <div className="relative p-4 sm:p-5">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span
-                  className="font-ui inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
-                  style={{ backgroundColor: featuredEdition.theme.accent, color: themeCheck.accentText }}
-                >
-                  {featuredEdition.themeName} • Live
+                <span className="font-ui inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-900">
+                  {featuredEdition.themeName}
                 </span>
                 <span className="font-mono-tech rounded-full border border-white/25 bg-black/30 px-2 py-0.5 text-[10px] font-semibold text-white">
                   {formatCountdownLabel(featuredEdition.startsOn, nowMs)}
                 </span>
               </div>
-              {featuredEdition.logoUrl ? (
-                <>
-                  <img
-                    src={featuredEdition.logoUrl}
-                    alt=""
-                    className="mt-2.5 h-12 w-auto max-w-[220px] object-contain"
-                  />
-                  <h2 className="sr-only">
-                    {featuredEdition.festName} {featuredEdition.year}
-                  </h2>
-                </>
-              ) : (
-                <h2 className="font-editorial mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">
-                  {featuredEdition.festName} {featuredEdition.year}
-                </h2>
-              )}
+              <h2 className="font-editorial mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">
+                {featuredEdition.festName} {featuredEdition.year}
+              </h2>
             </div>
-            <p className="mt-1.5 text-sm opacity-90">{featuredEdition.tagline}</p>
-            <div
-              className="font-ui mt-3 inline-flex min-h-9 items-center gap-1.5 text-sm font-bold"
-              style={{ color: featuredEdition.theme.accent }}
-            >
-              <span>Enter {featuredEdition.festName}</span>
+            <p className="mt-1.5 text-sm text-slate-300">{featuredEdition.tagline}</p>
+            <div className="font-ui mt-3 inline-flex min-h-9 items-center gap-1.5 text-sm font-bold text-slate-100">
+              <span>View details</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </div>
           </div>

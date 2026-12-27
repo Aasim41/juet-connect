@@ -12,9 +12,6 @@ const EventsPage = lazy(() =>
 const EventDetailPage = lazy(() =>
   import('../features/events/EventDetailPage').then((m) => ({ default: m.EventDetailPage })),
 );
-const FestsPage = lazy(() =>
-  import('../features/fests/FestsPages').then((m) => ({ default: m.FestsPage })),
-);
 const FestEditionPage = lazy(() =>
   import('../features/fests/FestsPages').then((m) => ({ default: m.FestEditionPage })),
 );
@@ -83,7 +80,7 @@ export function App() {
                 <Route path="/" element={<HomePage />} />
                 <Route path="/events" element={<EventsPage />} />
                 <Route path="/events/:id" element={<EventDetailPage />} />
-                <Route path="/fests" element={<FestsPage />} />
+                <Route path="/fests" element={<Navigate to="/events" replace />} />
                 <Route path="/fests/:slug/:year" element={<FestEditionPage />} />
                 <Route path="/archive" element={<ArchivePage />} />
                 <Route path="/clubs" element={<ClubsPage />} />

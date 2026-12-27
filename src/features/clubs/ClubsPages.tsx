@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ArrowLeft, Bell, BellOff, Clock, ExternalLink, MapPin, Search, Users } from 'lucide-react';
+import { ArrowLeft, Bell, BellOff, ExternalLink, Search, Users } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '../../app/store';
 import { ClubLogo } from '../../components/EntityLogo';
@@ -7,7 +7,6 @@ import { EventCard } from '../../components/EventCard';
 import { PostCard } from '../../components/PostCard';
 import { Badge, Button, Card, ListStateGuard, PageHeader } from '../../components/ui/Primitives';
 import { usePageEntrance, useTabContentMotion } from '../../lib/animations';
-import { TACHYON_EVENTS } from '../../lib/tachyonData';
 
 const UMBRELLA_ORDER = [
   'JUET Youth Club (JYC)',
@@ -178,6 +177,7 @@ export function ClubDetailPage() {
   } = useApp();
 
   const [tab, setTab] = useState<'about' | 'posts' | 'activities'>('about');
+  const [nowMs] = useState(() => Date.now());
   const detailRef = useRef<HTMLDivElement | null>(null);
   const tabPanelRef = useRef<HTMLDivElement | null>(null);
   usePageEntrance(detailRef, [slug]);
@@ -209,13 +209,16 @@ export function ClubDetailPage() {
   const archivedEditionIds = new Set(
     editions.filter((ed) => ed.status === 'archived').map((ed) => ed.id),
   );
+  // Show ONLY upcoming activities inside club pages (past events stay in Archive)
   const clubEvents = events.filter(
-    (e) => e.clubId === club.id && e.status !== 'draft' && (!e.membersOnly || canViewInternal),
+    (e) =>
+      e.clubId === club.id &&
+      e.status !== 'draft' &&
+      (!e.editionId || !archivedEditionIds.has(e.editionId)) &&
+      new Date(e.endsAt).getTime() >= nowMs &&
+      (!e.membersOnly || canViewInternal),
   );
-  const clubTachyonEvents = club.logoUrl
-    ? TACHYON_EVENTS.filter((e) => e.clubLogos.includes(club.logoUrl ?? ''))
-    : [];
-  const totalActivities = clubEvents.length + clubTachyonEvents.length;
+  const totalActivities = clubEvents.length;
 
   const handleJoin = () => {
     if (!currentUser) {
@@ -438,63 +441,38 @@ export function ClubDetailPage() {
           </Card>
         )
       ) : totalActivities > 0 ? (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {!canViewInternal ? (
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Showing public activities. Internal wing activities and notices are visible only to enrolled members.
+              Showing upcoming public activities. Internal wing activities and notices are visible only to enrolled members.
             </p>
           ) : null}
-          {clubEvents.length > 0 ? (
-            <div className="grid gap-3 sm:grid-cols-2">
-              {clubEvents.map((event) => (
-                <EventCard
-                  key={event.id}
-                  event={event}
-                  isArchivedEdition={Boolean(event.editionId && archivedEditionIds.has(event.editionId))}
-                />
-              ))}
-            </div>
-          ) : null}
-
-          {clubTachyonEvents.length > 0 ? (
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-base font-bold">Tachyon 2026 (Past edition)</h2>
-                <Link
-                  to="/fests/tachyon/2026"
-                  className="text-xs font-semibold text-blue-700 hover:underline dark:text-blue-400"
-                >
-                  Open archive
-                </Link>
-              </div>
-              <div className="grid gap-2.5 sm:grid-cols-2">
-                {clubTachyonEvents.map((ev) => (
-                  <Card key={ev.id} className="space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <Badge tone="neutral">{ev.dayLabel} • Ended</Badge>
-                    </div>
-                    <h3 className="text-base font-bold">{ev.name}</h3>
-                    <p className="text-xs text-slate-600 dark:text-slate-300">{ev.description}</p>
-                    <p className="flex items-center gap-1.5 pt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                      <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>{ev.time}</span>
-                    </p>
-                    <p className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-                      <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>{ev.venue}</span>
-                    </p>
-                  </Card>
-                ))}
-              </div>
-            </div>
-          ) : null}
+          <div className="grid gap-3 sm:grid-cols-2">
+            {clubEvents.map((event) => (
+              <EventCard key={event.id} event={event} />
+            ))}
+          </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Past fest activities are preserved in the{' '}
+            <Link to="/archive" className="font-semibold text-blue-700 hover:underline dark:text-blue-400">
+              Archive
+            </Link>
+            .
+          </p>
         </div>
       ) : (
-        <Card>
+        <Card className="space-y-1.5">
           <p className="text-base text-slate-600 dark:text-slate-400">
             {canViewInternal
-              ? 'No workshops or activities scheduled yet.'
-              : 'No public activities scheduled yet. Join this wing to view internal activities and notices.'}
+              ? 'No upcoming workshops or activities scheduled yet.'
+              : 'No upcoming public activities scheduled yet. Join this wing to view internal activities and notices.'}
+          </p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Looking for past fest editions? Visit the{' '}
+            <Link to="/archive" className="font-semibold text-blue-700 hover:underline dark:text-blue-400">
+              Archive
+            </Link>
+            .
           </p>
         </Card>
       )}

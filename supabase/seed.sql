@@ -29,9 +29,9 @@ insert into fests (slug, name, about) values
 on conflict (slug) do nothing;
 
 insert into fest_editions (fest_id, year, theme_name, tagline, theme, venue, starts_on, ends_on, status)
-select id, 2027, 'Upcoming Edition', 'Expected ~Oct 29–31, 2027 (based on 2026: Oct 29–31) — coding, robotics, eSports, AR/VR & workshops.',
-  '{"primary":"#2d2318","accent":"#d99338"}'::jsonb,
-  'JUET Campus, A.B. Road, Raghogarh, Guna (M.P.)', '2027-10-29', '2027-10-31', 'published'
+select id, 2027, 'Theme TBD', 'Expected ~Oct 29–31, 2027 (based on 2026: Oct 29–31). Theme and activities not decided yet.',
+  '{"primary":"#2b2824","accent":"#c9a25e"}'::jsonb,
+  'JUET Campus, Guna (M.P.)', '2027-10-29', '2027-10-31', 'published'
 from fests where slug = 'tachyon'
 on conflict (fest_id, year) do nothing;
 
@@ -43,8 +43,8 @@ from fests where slug = 'tachyon'
 on conflict (fest_id, year) do nothing;
 
 insert into fest_editions (fest_id, year, theme_name, tagline, theme, venue, starts_on, ends_on, status)
-select id, 2027, 'Upcoming Edition', 'JUET Guna''s 3-day cultural fest — dates TBD (typically late Feb / early Mar).',
-  '{"primary":"#6e1f2e","accent":"#d4a234"}'::jsonb,
+select id, 2027, 'Theme TBD', 'Expected ~Feb 26–28, 2027 (based on 2026: Feb 26–28). Theme and activities not decided yet.',
+  '{"primary":"#3a2226","accent":"#cfa65a"}'::jsonb,
   'Main Auditorium & OAT, JUET Guna', '2027-02-26', '2027-02-28', 'published'
 from fests where slug = 'dequinox'
 on conflict (fest_id, year) do nothing;

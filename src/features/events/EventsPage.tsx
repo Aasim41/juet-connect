@@ -71,20 +71,14 @@ export function EventsPage() {
                 {activeEditions.map((ed) => {
                   const world = getFestWorldPalette(ed.festSlug, ed.year, ed.theme.primary, ed.theme.accent);
                   const countdown = formatCountdownLabel(ed.startsOn, nowMs);
-                  const surfaceClass =
-                    ed.festSlug === 'dequinox' && ed.year === 2027
-                      ? 'world-velvet-surface'
-                      : ed.festSlug === 'tachyon' && ed.year === 2027
-                        ? 'world-blueprint-surface'
-                        : '';
                   return (
                     <Link
                       key={ed.id}
                       to={`/fests/${ed.festSlug}/${ed.year}`}
-                      className={`card-interactive relative block overflow-hidden rounded-2xl border shadow-sm ${surfaceClass}`}
+                      className="card-interactive relative block overflow-hidden rounded-2xl border shadow-sm"
                       style={{
                         borderColor: world.heroFrameColor,
-                        backgroundColor: world.surfaceBg,
+                        backgroundColor: world.cardBg,
                         color: world.textPrimary,
                       }}
                     >
@@ -159,84 +153,63 @@ export function EventsPage() {
               <div data-anim="stagger" className="grid gap-3">
                 {standaloneEvents.map((ev) => {
                   const isPast = new Date(ev.endsAt).getTime() < nowMs;
-                  const isCinema = ev.title.toLowerCase().includes('cine sanskriti');
                   const countdown = formatCountdownLabel(ev.startsAt, nowMs);
+                  const isTbd = ev.description.toLowerCase().includes('not decided yet');
                   return (
                     <Link
                       key={ev.id}
                       to={`/events/${ev.id}`}
-                      className="card-interactive relative block overflow-hidden rounded-2xl border shadow-sm"
-                      style={{
-                        borderColor: 'rgba(232, 189, 102, 0.58)',
-                        backgroundColor: '#201105',
-                        color: '#f8f0df',
-                      }}
+                      className="card-interactive relative block overflow-hidden rounded-2xl border border-slate-300 bg-white text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50"
                     >
-                      {isCinema ? <div className="world-cinema-strip" aria-hidden="true" /> : null}
-                      {ev.bannerUrl || isCinema ? (
+                      {ev.bannerUrl ? (
                         <img
-                          src={ev.bannerUrl || '/themes/cine-sanskriti-cinema.webp'}
+                          src={ev.bannerUrl}
                           alt=""
-                          className="absolute inset-0 h-full w-full object-cover object-center"
+                          className="h-32 w-full object-cover object-center"
                         />
                       ) : null}
-                      <div
-                        className={`relative p-4 sm:p-5 ${!ev.bannerUrl && !isCinema ? 'world-cinema-surface' : ''}`}
-                        style={
-                          ev.bannerUrl || isCinema
-                            ? {
-                                background:
-                                  'linear-gradient(180deg, rgba(24,12,4,0.28) 0%, rgba(28,14,5,0.68) 56%, rgba(20,10,3,0.92) 100%)',
-                              }
-                            : undefined
-                        }
-                      >
+                      <div className="p-4 sm:p-5">
                         <div className="flex items-start justify-between gap-2.5">
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span
-                                className="font-ui inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
-                                style={{ backgroundColor: '#e8bd66', color: '#241608' }}
-                              >
+                              <span className="font-ui inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-800 dark:bg-slate-800 dark:text-slate-200">
                                 {isPast
                                   ? `${ev.hostName} • Past event`
-                                  : isCinema
-                                    ? 'Ref: Jan 31, 2026'
+                                  : isTbd
+                                    ? `${ev.hostName} • Theme TBD`
                                     : `${ev.hostName} • Standalone`}
                               </span>
                               {!isPast ? (
-                                <span className="font-mono-tech rounded-full border border-[#e8bd66]/40 bg-black/35 px-2 py-0.5 text-[10px] font-semibold text-[#f8f0df]">
+                                <span className="font-mono-tech rounded-full border border-slate-300 px-2 py-0.5 text-[10px] font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-300">
                                   {countdown}
                                 </span>
                               ) : null}
                             </div>
-                            <h3 className="font-cinema mt-2 text-2xl font-bold tracking-wide sm:text-3xl">
+                            <h3 className="font-editorial mt-2 text-2xl font-bold tracking-tight">
                               {ev.title}
                             </h3>
                           </div>
                           <span
-                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#e8bd66]/35"
-                            style={{ backgroundColor: 'rgba(232,189,102,0.18)', color: '#f3d48c' }}
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200"
                             aria-hidden="true"
                           >
-                            <EventPosterIcon icon={ev.posterIcon} className="h-6 w-6" />
+                            <EventPosterIcon icon={ev.posterIcon} className="h-5 w-5" />
                           </span>
                         </div>
-                        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#ecdcc0] sm:text-sm">
+                        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm">
                           {ev.description}
                         </p>
-                        <div className="font-ui mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-[#f8f0df]">
+                        <div className="font-ui mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
                           <span className="inline-flex items-center gap-1">
-                            <Calendar className="h-3.5 w-3.5 text-[#e8bd66]" aria-hidden="true" />
+                            <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                             {formatIstDateTime(ev.startsAt)}
                           </span>
                           <span className="inline-flex items-center gap-1">
-                            <MapPin className="h-3.5 w-3.5 text-[#e8bd66]" aria-hidden="true" />
+                            <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
                             {ev.venue}
                           </span>
                         </div>
                       </div>
-                      {isCinema ? <div className="world-cinema-strip" aria-hidden="true" /> : null}
                     </Link>
                   );
                 })}

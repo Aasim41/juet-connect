@@ -44,20 +44,18 @@ export function getFestWorldPalette(festSlug: string, year: number, primary: str
   if (festSlug === 'tachyon' && year === 2027) {
     return {
       surfaceBg: 'transparent',
-      cardBg: 'rgba(26, 24, 22, 0.9)',
-      cardBorder: '#473c2f',
-      textPrimary: '#f5efe5',
-      textMuted: '#c8bfb2',
-      pillIdleBg: 'rgba(31, 28, 25, 0.92)',
-      pillIdleText: '#f0e8da',
-      pillIdleBorder: '#473c2f',
-      accent: '#d99338',
-      accentText: '#140f0a',
-      heroImage: '/themes/tachyon-2027-blueprint.webp',
-      heroOverlay:
-        'linear-gradient(180deg, rgba(16,14,12,0.34) 0%, rgba(16,14,12,0.68) 54%, rgba(14,13,12,0.94) 100%)',
-      heroKicker: 'REF: OCT 29–31, 2026 • EXPECTED LATE OCT 2027',
-      heroFrameColor: 'rgba(217, 147, 56, 0.6)',
+      cardBg: '#22201d',
+      cardBorder: '#3d3932',
+      textPrimary: '#f5f2eb',
+      textMuted: '#bfb8aa',
+      pillIdleBg: '#26231f',
+      pillIdleText: '#efeae0',
+      pillIdleBorder: '#433e36',
+      accent: '#c9a25e',
+      accentText: '#14120f',
+      heroOverlay: 'linear-gradient(160deg, #2d2924 0%, #1c1a17 100%)',
+      heroKicker: 'REF: OCT 29–31, 2026 • THEME & SCHEDULE TBD',
+      heroFrameColor: 'rgba(201, 162, 94, 0.35)',
       serifTitle: true,
     };
   }
@@ -83,20 +81,18 @@ export function getFestWorldPalette(festSlug: string, year: number, primary: str
   if (festSlug === 'dequinox' && year === 2027) {
     return {
       surfaceBg: 'transparent',
-      cardBg: 'rgba(43, 16, 22, 0.9)',
-      cardBorder: '#692a37',
-      textPrimary: '#f9f2e7',
-      textMuted: '#dfc8bf',
-      pillIdleBg: 'rgba(50, 19, 26, 0.92)',
-      pillIdleText: '#f5ece0',
-      pillIdleBorder: '#692a37',
-      accent: '#e0b14b',
-      accentText: '#1c0c0a',
-      heroImage: '/themes/dequinox-2027-velvet.webp',
-      heroOverlay:
-        'linear-gradient(180deg, rgba(28,8,13,0.22) 0%, rgba(36,9,15,0.62) 56%, rgba(25,6,11,0.94) 100%)',
-      heroKicker: 'REF: FEB 26–28, 2026 • EXPECTED LATE FEB 2027',
-      heroFrameColor: 'rgba(224, 177, 75, 0.68)',
+      cardBg: '#271e20',
+      cardBorder: '#4a3539',
+      textPrimary: '#f6f2ed',
+      textMuted: '#cbbab7',
+      pillIdleBg: '#2e2225',
+      pillIdleText: '#f2ece7',
+      pillIdleBorder: '#523b3f',
+      accent: '#cfa65a',
+      accentText: '#18110e',
+      heroOverlay: 'linear-gradient(160deg, #3c2327 0%, #201618 100%)',
+      heroKicker: 'REF: FEB 26–28, 2026 • THEME & SCHEDULE TBD',
+      heroFrameColor: 'rgba(207, 166, 90, 0.35)',
       serifTitle: true,
     };
   }
@@ -340,12 +336,12 @@ export function FestEditionPage() {
     >
       <Link
         data-anim="header"
-        to={edition.status === 'archived' ? '/archive' : '/fests'}
+        to={edition.status === 'archived' ? '/archive' : '/events'}
         className="font-ui inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold"
         style={{ color: world.accent }}
       >
         <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-        {edition.status === 'archived' ? 'Back to archive' : 'Back to fests'}
+        {edition.status === 'archived' ? 'Back to archive' : 'Back to events'}
       </Link>
 
       {/* Atmospheric cinematic hero banner unique to each fest & edition */}
@@ -709,10 +705,22 @@ export function FestEditionPage() {
               ))}
             </div>
           ) : (
-            <div className="rounded-2xl border p-5" style={{ backgroundColor: world.cardBg, borderColor: world.cardBorder }}>
-              <p className="text-base" style={{ color: world.textMuted }}>
-                No events listed yet.
+            <div className="space-y-2 rounded-2xl border p-5" style={{ backgroundColor: world.cardBg, borderColor: world.cardBorder }}>
+              <p className="text-base font-bold" style={{ color: world.textPrimary }}>
+                Theme and activities not decided yet
               </p>
+              <p className="text-sm" style={{ color: world.textMuted }}>
+                Updates will appear here once organisers announce the {edition.year} theme, lineup and schedule.
+              </p>
+              {edition.status === 'published' ? (
+                <Link
+                  to={`/fests/${edition.festSlug}/${edition.year - 1}`}
+                  className="inline-flex pt-1 text-sm font-semibold hover:underline"
+                  style={{ color: world.accent }}
+                >
+                  View {edition.festName} {edition.year - 1} in Archive
+                </Link>
+              ) : null}
             </div>
           )}
         </section>
