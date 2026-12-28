@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { useApp } from '../../app/store';
+import { useApp } from '../../app/useApp';
 import { Button, Card, PageHeader } from '../../components/ui/Primitives';
 
 export function PrivacyPage() {

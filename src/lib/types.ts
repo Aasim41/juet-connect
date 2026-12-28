@@ -196,7 +196,14 @@ export interface Registration {
   utr: string | null;
   rejectReason: string | null;
   expiresAt: string | null;
+  checkedInAt?: string | null;
   createdAt: string;
+}
+
+export interface PostPoll {
+  question: string;
+  options: string[];
+  votes: Record<string, number>;
 }
 
 export interface Post {
@@ -213,6 +220,8 @@ export interface Post {
   imageIsPrivate: boolean;
   subClub?: string | null;
   audience: PostAudience;
+  isPinned?: boolean;
+  poll?: PostPoll | null;
   createdAt: string;
   updatedAt: string | null;
   deletedAt: string | null;

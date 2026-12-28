@@ -4,7 +4,7 @@ Everything in code is built across Phases 1–9. The remaining steps below requi
 
 ## 1. Supabase (Phases 2–7)
 - [ ] Create project in **Mumbai (`ap-south-1`)**
-- [ ] Run migrations `0001` through `0007` in order + `supabase/seed.sql`
+- [ ] Run migrations `0001` through `0008` in order + `supabase/seed.sql`
 - [ ] Promote your maintainer account via SQL: `update profiles set is_admin = true where email = 'your@juetguna.in';`
 - [ ] Run `supabase test db` (pgTAP RLS & concurrency checks)
 - [ ] Enable Google OAuth; disable email/password public sign-up
@@ -24,6 +24,10 @@ Everything in code is built across Phases 1–9. The remaining steps below requi
 
 ## 4. Android Release (Phase 9)
 - [ ] Replace `REPLACE_WITH_PLAY_APP_SIGNING_SHA256_FINGERPRINT` in `public/.well-known/assetlinks.json`
-- [ ] Back up signing keystore **outside** the repository
+- [ ] Generate a signed Android release keystore **outside** the repository:
+  ```bash
+  keytool -genkey -v -keystore ~/juet-connect-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias juet-connect
+  ```
+- [ ] Back up signing keystore **outside** the repository (never commit `.jks`)
 - [ ] Build signed `.aab` for Google Play Console
 - [ ] Complete Data Safety, Privacy Policy URL, Delete Account URL, and 12-tester / 14-day closed test

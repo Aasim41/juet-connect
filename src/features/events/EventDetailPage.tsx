@@ -3,19 +3,22 @@ import {
   AlertTriangle,
   ArrowLeft,
   Calendar,
+  CalendarPlus,
   Copy,
   Download,
   ExternalLink,
   Flag,
   Lock,
   MapPin,
+  QrCode,
   Users,
 } from 'lucide-react';
 import { QRCodeCanvas } from 'qrcode.react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { useApp } from '../../app/store';
+import { useApp } from '../../app/useApp';
 import { EventPosterIcon } from '../../components/EventPosterIcon';
 import { Badge, Button, Card, StatusBadge } from '../../components/ui/Primitives';
+import { downloadEventIcs } from '../../lib/calendar';
 import { formatIstDateTime, formatPaise } from '../../lib/dates';
 import { buildUpiUri } from '../../lib/enrolment';
 
@@ -330,11 +333,26 @@ export function EventDetailPage() {
         </div>
       </Card>
 
-      {/* Description */}
-      <Card>
-        <h2 className="text-lg font-bold">About this {event.kind}</h2>
-        <p className="mt-2 text-base text-slate-700 dark:text-slate-300">{event.description}</p>
-        <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
+      {/* Description + Add to Calendar */}
+      <Card className="space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <h2 className="text-lg font-bold">About this {event.kind}</h2>
+          {!isArchived && event.status !== 'cancelled' ? (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                downloadEventIcs(event);
+                showToast('Calendar invite downloaded (.ics).');
+              }}
+              className="min-h-10 px-3 text-xs"
+            >
+              <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+              Add to calendar
+            </Button>
+          ) : null}
+        </div>
+        <p className="text-base text-slate-700 dark:text-slate-300">{event.description}</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400">
           Registration closes: {formatIstDateTime(event.regClosesAt)}
         </p>
       </Card>
@@ -344,8 +362,34 @@ export function EventDetailPage() {
         <Card className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-bold">Your registration</h2>
-            <StatusBadge status={myReg.status} />
+            <div className="flex items-center gap-1.5">
+              {myReg.checkedInAt ? <Badge tone="forest">Checked in</Badge> : null}
+              <StatusBadge status={myReg.status} />
+            </div>
           </div>
+
+          {myReg.status === 'confirmed' ? (
+            <div className="flex flex-col items-center gap-2 rounded-2xl border border-[#1b4d3e]/25 bg-[#dfece5]/40 p-4 text-center dark:border-[#52997c]/30 dark:bg-[#19332a]/40">
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#143d30] dark:text-[#b4decb]">
+                <QrCode className="h-4 w-4" aria-hidden="true" />
+                Event entry pass
+              </div>
+              <div className="rounded-xl bg-white p-2.5 shadow-sm">
+                <QRCodeCanvas
+                  value={JSON.stringify({
+                    eventId: event.id,
+                    registrationId: myReg.id,
+                    enrolmentNo: myReg.enrolmentNo,
+                    userName: myReg.userName,
+                  })}
+                  size={136}
+                />
+              </div>
+              <p className="font-mono-tech text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                {myReg.enrolmentNo ?? myReg.userName} • {myReg.id.slice(-8).toUpperCase()}
+              </p>
+            </div>
+          ) : null}
 
           {myReg.rejectReason ? (
             <p className="rounded-xl bg-rose-50 p-3 text-base text-rose-800 dark:bg-rose-950/50 dark:text-rose-200">

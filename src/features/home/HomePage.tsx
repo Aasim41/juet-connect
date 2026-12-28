@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Archive, ArrowRight, CalendarDays, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useApp } from '../../app/store';
+import { useApp } from '../../app/useApp';
 import { EventCard } from '../../components/EventCard';
 import { PostCard } from '../../components/PostCard';
 import { ListStateGuard, StatusBadge } from '../../components/ui/Primitives';
@@ -46,17 +46,19 @@ export function HomePage() {
         .filter((item): item is NonNullable<typeof item> => Boolean(item))
     : [];
 
-  const visiblePosts = posts.filter((post) => {
-    if (!post.clubId) return false;
-    if (post.deletedAt && role !== 'admin') return false;
-    if (mutedClubIds.has(post.clubId)) return false;
-    if (post.audience === 'members') {
-      if (role === 'admin') return true;
-      if (managedClubIds.includes(post.clubId)) return true;
-      return myClubIds.has(post.clubId);
-    }
-    return true;
-  });
+  const visiblePosts = posts
+    .filter((post) => {
+      if (!post.clubId) return false;
+      if (post.deletedAt && role !== 'admin') return false;
+      if (mutedClubIds.has(post.clubId)) return false;
+      if (post.audience === 'members') {
+        if (role === 'admin') return true;
+        if (managedClubIds.includes(post.clubId)) return true;
+        return myClubIds.has(post.clubId);
+      }
+      return true;
+    })
+    .sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)) || b.createdAt.localeCompare(a.createdAt));
 
   const firstName = currentUser?.fullName?.split(' ')[0] ?? null;
 

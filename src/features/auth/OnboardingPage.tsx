@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { useApp } from '../../app/store';
+import { useApp } from '../../app/useApp';
 import { Button, Card, PageHeader } from '../../components/ui/Primitives';
 import { suggestEnrolmentFromEmail } from '../../lib/enrolment';
 import type { RequestedRole } from '../../lib/types';

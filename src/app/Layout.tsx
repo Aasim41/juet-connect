@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Bell, CalendarDays, Compass, Home, LayoutDashboard, Monitor, Moon, Sun, User, Users, WifiOff, X } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { useApp } from './store';
+import { useApp } from './useApp';
 import { AppLogo } from '../components/EntityLogo';
+import { PullToRefresh } from '../components/PullToRefresh';
 import { Button } from '../components/ui/Primitives';
 import { useToastMotion } from '../lib/animations';
 import { resolveActivePageWorld } from '../lib/pageTheme';
@@ -25,6 +26,7 @@ export function Layout() {
     clearToast,
     notificationPromptOpen,
     dismissNotificationPrompt,
+    refreshData,
   } = useApp();
   const location = useLocation();
   const navigate = useNavigate();
@@ -199,10 +201,12 @@ export function Layout() {
         </div>
       ) : null}
 
-      {/* Main content on 8pt grid (px-4 = 16px, pt-4 = 16px, pb-8 = 32px) */}
-      <main className="mx-auto w-full max-w-3xl px-4 pb-8 pt-4 sm:pt-6">
-        <Outlet />
-      </main>
+      {/* Main content on 8pt grid with pull-to-refresh */}
+      <PullToRefresh onRefresh={refreshData}>
+        <main className="mx-auto w-full max-w-3xl px-4 pb-8 pt-4 sm:pt-6">
+          <Outlet />
+        </main>
+      </PullToRefresh>
 
       {/* Footer (96px bottom clearance above glass bottom navbar) */}
       <footer

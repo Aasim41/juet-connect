@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { CheckCheck, Eye, Flag, Lock, MessageSquare, Send, Share2, Trash2 } from 'lucide-react';
+import { BarChart3, CheckCheck, Eye, Flag, Lock, MessageSquare, Pin, Send, Share2, Trash2 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useApp } from '../app/store';
+import { useApp } from '../app/useApp';
 import { getHostAccent } from '../lib/categoryColors';
 import { formatIstTimestamp } from '../lib/dates';
+import { triggerHaptic } from '../lib/haptics';
 import type { Post } from '../lib/types';
+import { ImageLightbox } from './ImageLightbox';
 import { Badge, Card } from './ui/Primitives';
 
 export function PostCard({
@@ -29,10 +31,12 @@ export function PostCard({
     deleteReply,
     readReceipts,
     markPostRead,
+    votePoll,
   } = useApp();
   const navigate = useNavigate();
   const [repliesOpen, setRepliesOpen] = useState(false);
   const [readsOpen, setReadsOpen] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const [replyText, setReplyText] = useState('');
   const isDeleted = Boolean(post.deletedAt);
 
@@ -64,6 +68,7 @@ export function PostCard({
       navigate('/onboarding');
       return;
     }
+    triggerHaptic('success');
     markPostRead(post.id);
   };
 
@@ -114,6 +119,12 @@ export function PostCard({
             {post.updatedAt ? <span className="italic">(edited)</span> : null}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
+            {post.isPinned ? (
+              <Badge tone="terracotta">
+                <Pin className="h-3 w-3" aria-hidden="true" />
+                Pinned
+              </Badge>
+            ) : null}
             {post.subClub ? <Badge tone="neutral">{post.subClub}</Badge> : null}
             {post.audience === 'members' ? (
               themePrimary ? (
@@ -145,11 +156,18 @@ export function PostCard({
 
         {post.imageUrl ? (
           <div className="mt-3 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-900">
-            <img
-              src={post.imageUrl}
-              alt={post.title}
-              className="max-h-[420px] w-full object-contain"
-            />
+            <button
+              type="button"
+              onClick={() => setLightboxOpen(true)}
+              aria-label="Open full-size image"
+              className="block w-full cursor-zoom-in"
+            >
+              <img
+                src={post.imageUrl}
+                alt={post.title}
+                className="max-h-[420px] w-full object-contain"
+              />
+            </button>
             {post.imageIsPrivate ? (
               <div className="flex items-center justify-between border-t border-slate-200 bg-white px-3 py-2 text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
                 <span>{post.imageName ?? 'Private attachment'}</span>
@@ -161,6 +179,72 @@ export function PostCard({
             ) : null}
           </div>
         ) : null}
+
+        {post.imageUrl && lightboxOpen ? (
+          <ImageLightbox
+            src={post.imageUrl}
+            alt={post.title}
+            onClose={() => setLightboxOpen(false)}
+          />
+        ) : null}
+
+        {/* Interactive quick poll / RSVP */}
+        {post.poll && post.poll.question && post.poll.options.length >= 2 ? (() => {
+          const poll = post.poll;
+          const voteValues = Object.values(poll.votes);
+          const totalVotes = voteValues.length;
+          const myChoice = currentUser ? poll.votes[currentUser.id] : undefined;
+          return (
+            <div className="mt-3 space-y-2 rounded-xl border border-[#215e5d]/25 bg-[#d9ebe9]/30 p-3 dark:border-[#5ea8a5]/30 dark:bg-[#173332]/40">
+              <p className="flex items-center gap-1.5 text-xs font-bold text-[#143d3c] dark:text-[#b2e0dd]">
+                <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
+                {poll.question}
+              </p>
+              <div className="space-y-1.5">
+                {poll.options.map((opt, idx) => {
+                  const count = voteValues.filter((v) => v === idx).length;
+                  const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
+                  const selected = myChoice === idx;
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => {
+                        if (!currentUser) {
+                          navigate('/onboarding');
+                          return;
+                        }
+                        votePoll(post.id, idx);
+                      }}
+                      className={`relative flex min-h-9 w-full items-center justify-between overflow-hidden rounded-lg border px-3 py-1.5 text-left text-xs font-semibold transition-colors ${
+                        selected
+                          ? 'border-[#1b4d3e] text-[#143d30] dark:border-[#52997c] dark:text-[#f5f2eb]'
+                          : 'border-slate-300/80 bg-white/80 text-slate-800 dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-200'
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`absolute inset-y-0 left-0 transition-all duration-300 ${
+                          selected
+                            ? 'bg-[#1b4d3e]/20 dark:bg-[#52997c]/30'
+                            : 'bg-slate-200/70 dark:bg-slate-800/70'
+                        }`}
+                        style={{ width: `${pct}%` }}
+                      />
+                      <span className="relative truncate">{opt}</span>
+                      <span className="font-mono-tech relative ml-2 shrink-0 text-[11px] opacity-80">
+                        {totalVotes > 0 ? `${pct}% (${count})` : ''}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                {totalVotes} {totalVotes === 1 ? 'vote' : 'votes'}
+              </p>
+            </div>
+          );
+        })() : null}
 
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-1.5 dark:border-slate-800">
           <span className="text-xs text-slate-500 dark:text-slate-400">By {post.authorName}</span>

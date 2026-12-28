@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check, Plus, Shield, UserPlus, X } from 'lucide-react';
-import { useApp } from '../../app/store';
+import { useApp } from '../../app/useApp';
 import { Badge, Button, Card, PageHeader } from '../../components/ui/Primitives';
 import { formatIstTimestamp } from '../../lib/dates';
 

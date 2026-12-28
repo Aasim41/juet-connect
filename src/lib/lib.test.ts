@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { backendApi } from './api';
+import { buildEventIcs } from './calendar';
 import { escapeCsvCell } from './csv';
 import { formatIstTimestamp, formatPaise, formatRelativeTime, parseIstDateTimeLocal } from './dates';
 import { normalizeEnrolmentNo, normalizeUtr, suggestEnrolmentFromEmail } from './enrolment';
@@ -92,5 +93,41 @@ describe('image compression and API helpers', () => {
       upiId: null,
     });
     expect(payload.members_only).toBe(false);
+  });
+
+  it('builds a valid RFC 5545 .ics calendar invite for events', () => {
+    const ics = buildEventIcs({
+      id: 'evt-test',
+      clubId: 'club-csi-dev',
+      editionId: null,
+      hostName: 'CSI Development',
+      hostSlug: 'csi-development',
+      kind: 'workshop',
+      title: 'Web Dev Session, Part 1',
+      description: 'Bring laptops\nRoom LT-3',
+      posterColor: '#1b4d3e',
+      posterIcon: 'code',
+      venue: 'LT-3, Academic Block',
+      startsAt: '2027-01-20T11:30:00.000Z',
+      endsAt: '2027-01-20T13:30:00.000Z',
+      regOpensAt: '2027-01-01T00:00:00.000Z',
+      regClosesAt: '2027-01-20T11:00:00.000Z',
+      capacity: 60,
+      registeredCount: 10,
+      teamMin: 1,
+      teamMax: 1,
+      feePaise: 0,
+      feeBasis: 'person',
+      upiId: null,
+      upiPayeeName: null,
+      questions: [],
+      membersOnly: false,
+      status: 'published',
+      cancelReason: null,
+    });
+    expect(ics).toContain('BEGIN:VCALENDAR');
+    expect(ics).toContain('DTSTART:20270120T113000Z');
+    expect(ics).toContain('SUMMARY:Web Dev Session\\, Part 1');
+    expect(ics).toContain('END:VCALENDAR');
   });
 });

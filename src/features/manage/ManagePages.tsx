@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
-import { ArrowLeft, Check, Download, Edit2, ImagePlus, Palette, Plus, Shield, Trash2, X } from 'lucide-react';
+import { ArrowLeft, BellRing, Check, Download, Edit2, ImagePlus, Palette, Pin, Plus, Shield, Trash2, X } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
-import { useApp } from '../../app/store';
+import { useApp } from '../../app/useApp';
 import { ClubLogo, FestLogo } from '../../components/EntityLogo';
 import { NoticeComposer } from '../../components/NoticeComposer';
 import type { NoticeDraft } from '../../components/NoticeComposer';
@@ -136,14 +136,18 @@ export function ManageClubPage() {
     clubs,
     memberships,
     posts,
+    readReceipts,
     events,
     registrations,
     createPost,
     editPost,
+    togglePinPost,
+    remindUnread,
     deletePost,
     createEvent,
     decideMember,
     reviewPayment,
+    toggleCheckIn,
     cancelEvent,
   } = useApp();
 
@@ -280,15 +284,28 @@ export function ManageClubPage() {
                   );
                   setEditingPostId(null);
                 } else {
-                  createPost({
-                    clubId: club.id,
-                    title: noticeDraft.title,
-                    body: noticeDraft.body,
-                    audience: noticeDraft.audience,
-                    subClub: noticeDraft.subClub || null,
-                    imageUrl: noticeDraft.imageUrl,
-                    imageName: noticeDraft.imageName,
-                  });
+                    createPost({
+                      clubId: club.id,
+                      title: noticeDraft.title,
+                      body: noticeDraft.body,
+                      audience: noticeDraft.audience,
+                      subClub: noticeDraft.subClub || null,
+                      imageUrl: noticeDraft.imageUrl,
+                      imageName: noticeDraft.imageName,
+                      isPinned: Boolean(noticeDraft.isPinned),
+                      poll:
+                        noticeDraft.poll &&
+                        noticeDraft.poll.question.trim() &&
+                        noticeDraft.poll.options.filter((o) => o.trim()).length >= 2
+                          ? {
+                              question: noticeDraft.poll.question.trim(),
+                              options: noticeDraft.poll.options
+                                .map((o) => o.trim())
+                                .filter(Boolean),
+                              votes: {},
+                            }
+                          : null,
+                    });
                 }
                 setNoticeDraft(EMPTY_DRAFT);
               }}
@@ -296,41 +313,82 @@ export function ManageClubPage() {
           </Card>
 
           <div className="space-y-2.5">
-            {clubPosts.map((post) => (
-              <Card key={post.id} className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <p className="font-bold">{post.title}</p>
-                  <p className="text-sm text-slate-600 dark:text-slate-400">
-                    {post.audience === 'members' ? 'Enrolled members only' : 'Everyone'}
-                    {post.subClub ? ` • ${post.subClub}` : ''}
-                    {post.imageUrl ? ' • Photo attached' : ''}
-                    {post.updatedAt ? ' • edited' : ''}
-                  </p>
-                </div>
-                <div className="flex gap-1">
-                  <Button
-                    variant="ghost"
-                    onClick={() => {
-                      setEditingPostId(post.id);
-                      setNoticeDraft({
-                        title: post.title,
-                        body: post.body,
-                        audience: post.audience,
-                        imageUrl: post.imageUrl ?? null,
-                        imageName: post.imageName ?? null,
-                      });
-                    }}
-                  >
-                    <Edit2 className="h-4 w-4" aria-hidden="true" />
-                    Edit
-                  </Button>
-                  <Button variant="ghost" onClick={() => deletePost(post.id)}>
-                    <Trash2 className="h-4 w-4 text-rose-700" aria-hidden="true" />
-                    Delete
-                  </Button>
-                </div>
-              </Card>
-            ))}
+            {clubPosts.map((post) => {
+              const approvedCount = clubMembers.filter((m) => m.status === 'approved').length;
+              const readCount = readReceipts.filter((r) => r.postId === post.id).length;
+              const readPct = approvedCount > 0 ? Math.min(100, Math.round((readCount / approvedCount) * 100)) : 0;
+              return (
+                <Card key={post.id} className="space-y-2.5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="flex flex-wrap items-center gap-1.5 font-bold">
+                        {post.isPinned ? <Badge tone="terracotta">Pinned</Badge> : null}
+                        <span>{post.title}</span>
+                      </p>
+                      <p className="text-sm text-slate-600 dark:text-slate-400">
+                        {post.audience === 'members' ? 'Enrolled members only' : 'Everyone'}
+                        {post.subClub ? ` • ${post.subClub}` : ''}
+                        {post.imageUrl ? ' • Photo attached' : ''}
+                        {post.poll ? ' • Poll' : ''}
+                        {post.updatedAt ? ' • edited' : ''}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      <Button variant="ghost" onClick={() => togglePinPost(post.id)} className="min-h-9 px-2.5 text-xs">
+                        <Pin className="h-3.5 w-3.5" aria-hidden="true" />
+                        {post.isPinned ? 'Unpin' : 'Pin'}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        className="min-h-9 px-2.5 text-xs"
+                        onClick={() => {
+                          setEditingPostId(post.id);
+                          setNoticeDraft({
+                            title: post.title,
+                            body: post.body,
+                            audience: post.audience,
+                            imageUrl: post.imageUrl ?? null,
+                            imageName: post.imageName ?? null,
+                            isPinned: post.isPinned,
+                            poll: post.poll ?? null,
+                          });
+                        }}
+                      >
+                        <Edit2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        Edit
+                      </Button>
+                      <Button variant="ghost" onClick={() => deletePost(post.id)} className="min-h-9 px-2.5 text-xs">
+                        <Trash2 className="h-3.5 w-3.5 text-rose-700" aria-hidden="true" />
+                        Delete
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* Read vs Unread bar + Remind unread */}
+                  <div className="space-y-1.5 border-t border-slate-200/80 pt-2 dark:border-slate-800/80">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-slate-600 dark:text-slate-300">
+                        Read: {readCount}/{approvedCount} ({readPct}%)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => remindUnread(post.id)}
+                        className="inline-flex items-center gap-1 rounded-full bg-[#f6e1d9] px-2.5 py-1 text-[11px] font-semibold text-[#842f15] hover:opacity-90 dark:bg-[#3d2118] dark:text-[#f2b59d]"
+                      >
+                        <BellRing className="h-3 w-3" aria-hidden="true" />
+                        Remind unread
+                      </button>
+                    </div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                      <div
+                        className="h-full rounded-full bg-[#1b4d3e] transition-all dark:bg-[#52997c]"
+                        style={{ width: `${readPct}%` }}
+                      />
+                    </div>
+                  </div>
+                </Card>
+              );
+            })}
           </div>
         </div>
       ) : tab === 'event' ? (
@@ -789,6 +847,21 @@ export function ManageClubPage() {
                 </div>
                 <StatusBadge status={r.status} />
               </div>
+              {r.status === 'confirmed' ? (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs text-slate-500">
+                    {r.checkedInAt ? 'Attended' : 'Not checked in yet'}
+                  </span>
+                  <Button
+                    variant={r.checkedInAt ? 'secondary' : 'primary'}
+                    onClick={() => toggleCheckIn(r.id)}
+                    className="min-h-9 px-3 text-xs"
+                  >
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                    {r.checkedInAt ? 'Undo check-in' : 'Check in'}
+                  </Button>
+                </div>
+              ) : null}
               {r.status === 'under_review' ? (
                 <div className="flex gap-2">
                   <Button onClick={() => reviewPayment(r.id, true, '')}>Approve payment</Button>

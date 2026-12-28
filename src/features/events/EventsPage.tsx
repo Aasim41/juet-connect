@@ -1,14 +1,14 @@
 import { useRef, useState } from 'react';
 import { Archive, Calendar, MapPin } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useApp } from '../../app/store';
+import { useApp } from '../../app/useApp';
 import { FestLogo } from '../../components/EntityLogo';
 import { EventPosterIcon } from '../../components/EventPosterIcon';
 import { Card, ListStateGuard, PageHeader } from '../../components/ui/Primitives';
 import { usePageEntrance } from '../../lib/animations';
 import { formatCountdownLabel, formatIstDateTime } from '../../lib/dates';
 import { getHostAccent } from '../../lib/categoryColors';
-import { getFestWorldPalette } from '../fests/FestsPages';
+import { getFestWorldPalette } from '../../lib/festWorld';
 
 export function EventsPage() {
   const { editions, events } = useApp();

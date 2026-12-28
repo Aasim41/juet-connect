@@ -2,7 +2,8 @@ import { lazy, Suspense } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Layout } from './Layout';
-import { AppProvider, useApp } from './store';
+import { AppProvider } from './store';
+import { useApp } from './useApp';
 import { HomePage } from '../features/home/HomePage';
 
 // Code-split secondary routes so initial mobile/APK load stays blazing fast

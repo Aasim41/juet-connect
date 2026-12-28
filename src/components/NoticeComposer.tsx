@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
-import { ImagePlus, Lock, X } from 'lucide-react';
+import { BarChart3, ImagePlus, Lock, Pin, Plus, X } from 'lucide-react';
 import { compressImageToWebp } from '../lib/image';
 import { Button } from './ui/Primitives';
-import type { PostAudience } from '../lib/types';
+import type { PostAudience, PostPoll } from '../lib/types';
 
 export interface NoticeDraft {
   title: string;
@@ -11,6 +11,8 @@ export interface NoticeDraft {
   subClub?: string;
   imageUrl: string | null;
   imageName: string | null;
+  isPinned?: boolean;
+  poll?: PostPoll | null;
 }
 
 export function NoticeComposer({
@@ -35,6 +37,7 @@ export function NoticeComposer({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [compressing, setCompressing] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
+  const [pollOpen, setPollOpen] = useState(Boolean(draft.poll));
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -164,6 +167,108 @@ export function NoticeComposer({
         <p role="alert" className="text-xs font-semibold text-rose-700 dark:text-rose-400">
           {imageError}
         </p>
+      ) : null}
+
+      {/* Pin & Quick poll controls */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2 dark:border-slate-800 dark:bg-slate-900/50">
+        <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
+          <input
+            type="checkbox"
+            checked={Boolean(draft.isPinned)}
+            onChange={(e) => onChange({ ...draft, isPinned: e.target.checked })}
+            className="h-4 w-4"
+          />
+          <Pin className="h-3.5 w-3.5 text-[#b84a27] dark:text-[#e07b55]" aria-hidden="true" />
+          Pin to top
+        </label>
+        <button
+          type="button"
+          onClick={() => {
+            if (pollOpen) {
+              setPollOpen(false);
+              onChange({ ...draft, poll: null });
+            } else {
+              setPollOpen(true);
+              onChange({
+                ...draft,
+                poll: { question: '', options: ['Yes', 'No'], votes: {} },
+              });
+            }
+          }}
+          className="font-ui inline-flex items-center gap-1 rounded-full bg-[#d9ebe9] px-2.5 py-1 text-[11px] font-semibold text-[#154241] dark:bg-[#173332] dark:text-[#a8dcd9]"
+        >
+          <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
+          {pollOpen ? 'Remove poll' : 'Add poll / RSVP'}
+        </button>
+      </div>
+
+      {pollOpen && draft.poll ? (
+        <div className="space-y-2 rounded-xl border border-[#215e5d]/30 bg-[#d9ebe9]/30 p-3 dark:border-[#5ea8a5]/30 dark:bg-[#173332]/40">
+          <input
+            type="text"
+            value={draft.poll.question}
+            onChange={(e) =>
+              onChange({
+                ...draft,
+                poll: draft.poll ? { ...draft.poll, question: e.target.value } : null,
+              })
+            }
+            placeholder="Poll question (e.g. Coming to Saturday meetup?)"
+            className="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs dark:border-slate-700 dark:bg-slate-900"
+          />
+          <div className="space-y-1.5">
+            {draft.poll.options.map((opt, idx) => (
+              <div key={idx} className="flex items-center gap-1.5">
+                <input
+                  type="text"
+                  value={opt}
+                  onChange={(e) => {
+                    if (!draft.poll) return;
+                    const nextOpts = draft.poll.options.map((o, i) => (i === idx ? e.target.value : o));
+                    onChange({ ...draft, poll: { ...draft.poll, options: nextOpts } });
+                  }}
+                  placeholder={`Option ${idx + 1}`}
+                  className="min-h-9 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+                />
+                {(draft.poll?.options.length ?? 0) > 2 ? (
+                  <button
+                    type="button"
+                    aria-label="Remove poll option"
+                    onClick={() => {
+                      if (!draft.poll) return;
+                      onChange({
+                        ...draft,
+                        poll: {
+                          ...draft.poll,
+                          options: draft.poll.options.filter((_, i) => i !== idx),
+                        },
+                      });
+                    }}
+                    className="rounded-lg p-1.5 text-slate-500 hover:text-rose-700"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                ) : null}
+              </div>
+            ))}
+          </div>
+          {draft.poll.options.length < 4 ? (
+            <button
+              type="button"
+              onClick={() => {
+                if (!draft.poll) return;
+                onChange({
+                  ...draft,
+                  poll: { ...draft.poll, options: [...draft.poll.options, ''] },
+                });
+              }}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#154241] dark:text-[#a8dcd9]"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              Add option
+            </button>
+          ) : null}
+        </div>
       ) : null}
 
       {draft.audience === 'members' ? (

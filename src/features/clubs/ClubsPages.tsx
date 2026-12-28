@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { ArrowLeft, Bell, BellOff, ExternalLink, Search, Users } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { useApp } from '../../app/store';
+import { useApp } from '../../app/useApp';
 import { ClubLogo } from '../../components/EntityLogo';
 import { EventCard } from '../../components/EventCard';
 import { PostCard } from '../../components/PostCard';
@@ -221,12 +221,14 @@ export function ClubDetailPage() {
     : undefined;
   const isApproved = membership?.status === 'approved';
   const canViewInternal = isApproved || role === 'admin' || managedClubIds.includes(club.id);
-  const clubPosts = posts.filter((p) => {
-    if (p.clubId !== club.id) return false;
-    if (p.deletedAt && role !== 'admin') return false;
-    if (p.audience === 'members' && !canViewInternal) return false;
-    return true;
-  });
+  const clubPosts = posts
+    .filter((p) => {
+      if (p.clubId !== club.id) return false;
+      if (p.deletedAt && role !== 'admin') return false;
+      if (p.audience === 'members' && !canViewInternal) return false;
+      return true;
+    })
+    .sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)) || b.createdAt.localeCompare(a.createdAt));
   const archivedEditionIds = new Set(
     editions.filter((ed) => ed.status === 'archived').map((ed) => ed.id),
   );

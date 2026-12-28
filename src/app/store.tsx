@@ -1,5 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import { AppContext } from './useApp';
+import type { AppContextValue, ThemeMode } from './useApp';
 import {
   INITIAL_AUDIT_LOG,
   INITIAL_CLUBS,
@@ -33,6 +35,7 @@ import type {
   FestTheme,
   Post,
   PostAudience,
+  PostPoll,
   PostReadReceipt,
   PostReply,
   Profile,
@@ -44,130 +47,9 @@ import type {
   UserRole,
 } from '../lib/types';
 
-export type ThemeMode = 'system' | 'light' | 'dark';
-
-interface AppContextValue {
-  role: UserRole;
-  currentUser: Profile | null;
-  themeMode: ThemeMode;
-  darkMode: boolean;
-  setThemeMode: (mode: ThemeMode) => void;
-  cycleThemeMode: () => void;
-  toast: string | null;
-  showToast: (message: string) => void;
-  clearToast: () => void;
-  notificationPromptOpen: boolean;
-  dismissNotificationPrompt: (enabled: boolean) => void;
-  clubs: Club[];
-  memberships: ClubMembership[];
-  fests: Fest[];
-  editions: FestEdition[];
-  events: EventItem[];
-  teams: Team[];
-  registrations: Registration[];
-  posts: Post[];
-  replies: PostReply[];
-  readReceipts: PostReadReceipt[];
-  notifications: AppNotification[];
-  reports: ReportItem[];
-  auditLog: AuditLogEntry[];
-  roleRequests: RoleRequest[];
-  settings: AppSettings;
-  isManager: boolean;
-  managedClubIds: string[];
-  managedEditionIds: string[];
-  unreadCount: number;
-  signInWithEmail: (email: string) => Profile;
-  signOut: () => void;
-  updateProfile: (updates: {
-    fullName: string;
-    enrolmentNo: string;
-    branch: string;
-    year: number;
-    phone: string;
-    onboarded?: boolean;
-    requestedRole?: RequestedRole;
-  }) => void;
-  submitRoleRequest: (requestedRole: 'coordinator' | 'organiser', targetIds: string[]) => void;
-  decideRoleRequest: (requestId: string, approve: boolean) => void;
-  joinClub: (clubId: string) => void;
-  leaveClub: (clubId: string) => void;
-  toggleMuteClub: (clubId: string) => void;
-  decideMember: (clubId: string, userId: string, approve: boolean) => void;
-  assignCoordinator: (clubId: string, fullName: string, email?: string) => void;
-  removeCoordinator: (clubId: string, userId: string) => void;
-  registerForEvent: (params: {
-    eventId: string;
-    answers: Record<string, string | boolean>;
-    teamName?: string;
-    joinCode?: string;
-  }) => { ok: true; registrationId: string } | { ok: false; error: string };
-  cancelRegistration: (registrationId: string) => { ok: boolean; error?: string };
-  submitUtr: (registrationId: string, rawUtr: string) => { ok: boolean; error?: string };
-  reviewPayment: (registrationId: string, approve: boolean, reason: string) => void;
-  createPost: (params: {
-    clubId: string;
-    title: string;
-    body: string;
-    audience: PostAudience;
-    subClub?: string | null;
-    imageUrl?: string | null;
-    imageName?: string | null;
-  }) => void;
-  editPost: (
-    postId: string,
-    title: string,
-    body: string,
-    imageUrl?: string | null,
-    imageName?: string | null,
-  ) => void;
-  deletePost: (postId: string) => void;
-  addReply: (postId: string, body: string) => void;
-  deleteReply: (replyId: string) => void;
-  markPostRead: (postId: string) => void;
-  createEvent: (params: {
-    clubId: string | null;
-    editionId: string | null;
-    title: string;
-    kind: EventKind;
-    subClub?: string | null;
-    bannerUrl?: string | null;
-    bannerName?: string | null;
-    venue: string;
-    startsAt: string;
-    endsAt: string;
-    regClosesAt: string;
-    capacity: number | null;
-    feePaise: number;
-    feeBasis: 'person' | 'team';
-    upiId: string | null;
-    upiPayeeName?: string | null;
-    teamMin: number;
-    teamMax: number;
-    questions?: CustomQuestion[];
-    notifyMembers: boolean;
-    description: string;
-  }) => void;
-  cancelEvent: (eventId: string, reason: string) => void;
-  updateEditionTheme: (editionId: string, themeName: string, tagline: string, theme: FestTheme) => void;
-  updateEditionStatus: (editionId: string, status: EditionStatus) => void;
-  markNotificationRead: (id: string) => void;
-  markAllNotificationsRead: () => void;
-  submitReport: (targetType: 'post' | 'event', targetId: string, targetTitle: string, reason: string) => void;
-  resolveReport: (reportId: string) => void;
-  createClub: (club: {
-    name: string;
-    parentBody?: string;
-    category: string;
-    summary: string;
-    joinPolicy: 'open' | 'approval';
-  }) => void;
-  updateAllowedDomains: (domains: string[]) => void;
-  deleteAccount: () => void;
-  addAudit: (action: string, target: string) => void;
-}
-
-const AppContext = createContext<AppContextValue | null>(null);
+import { backendApi } from '../lib/api';
+import { triggerHaptic } from '../lib/haptics';
+import { requestNotificationPermission } from '../lib/push';
 
 const THEME_MODE_KEY = 'juet-connect-v2-theme-mode';
 const USER_STORAGE_KEY = 'juet-connect-v2-user';
@@ -411,7 +293,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const dismissNotificationPrompt = useCallback(
     (enabled: boolean) => {
       setNotificationPromptOpen(false);
-      showToast(enabled ? 'Alerts turned on.' : 'No worries — your inbox still gets updates.');
+      if (enabled) {
+        void requestNotificationPermission().then((perm) => {
+          showToast(
+            perm === 'granted'
+              ? 'Push alerts enabled.'
+              : 'Alerts saved — updates appear in your inbox.',
+          );
+        });
+      } else {
+        showToast('No worries — your inbox still gets updates.');
+      }
     },
     [showToast],
   );
@@ -974,6 +866,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       subClub?: string | null;
       imageUrl?: string | null;
       imageName?: string | null;
+      isPinned?: boolean;
+      poll?: PostPoll | null;
     }) => {
       const club = clubs.find((c) => c.id === params.clubId);
       if (!club) return;
@@ -992,19 +886,117 @@ export function AppProvider({ children }: { children: ReactNode }) {
         imageIsPrivate: params.audience === 'members' && hasImage,
         subClub: params.subClub || null,
         audience: params.audience,
+        isPinned: Boolean(params.isPinned),
+        poll: params.poll ?? null,
         createdAt: new Date().toISOString(),
         updatedAt: null,
         deletedAt: null,
       };
       setPosts((prev) => [newPost, ...prev]);
+      triggerHaptic('success');
       showToast(
         params.audience === 'members'
-          ? 'Members-only notice sent to enrolled members.'
+          ? 'Members-only notice published.'
           : 'Public notice published.',
       );
     },
     [clubs, currentUser, showToast],
   );
+
+  const togglePinPost = useCallback(
+    (postId: string) => {
+      setPosts((prev) =>
+        prev.map((p) => (p.id === postId ? { ...p, isPinned: !p.isPinned } : p)),
+      );
+      triggerHaptic('light');
+      showToast('Pin updated.');
+    },
+    [showToast],
+  );
+
+  const votePoll = useCallback(
+    (postId: string, optionIndex: number) => {
+      if (!currentUser) return;
+      setPosts((prev) =>
+        prev.map((p) => {
+          if (p.id !== postId || !p.poll) return p;
+          if (optionIndex < 0 || optionIndex >= p.poll.options.length) return p;
+          return {
+            ...p,
+            poll: {
+              ...p.poll,
+              votes: {
+                ...p.poll.votes,
+                [currentUser.id]: optionIndex,
+              },
+            },
+          };
+        }),
+      );
+      triggerHaptic('light');
+    },
+    [currentUser],
+  );
+
+  const remindUnread = useCallback(
+    (postId: string) => {
+      const post = posts.find((p) => p.id === postId);
+      if (!post || !post.clubId) return;
+      const approvedMembers = memberships.filter(
+        (m) => m.clubId === post.clubId && m.status === 'approved',
+      );
+      const readUserIds = new Set(
+        readReceipts.filter((r) => r.postId === postId).map((r) => r.userId),
+      );
+      const unreadMembers = approvedMembers.filter((m) => !readUserIds.has(m.userId));
+      if (unreadMembers.length === 0) {
+        showToast('Every enrolled member has already read this notice.');
+        return;
+      }
+      setNotifications((prev) => [
+        {
+          id: `notif-remind-${Date.now()}`,
+          title: `Reminder: ${post.title}`,
+          body: `${post.hostName} asked unread members to review and confirm this notice.`,
+          url: `/clubs/${post.hostSlug}`,
+          readAt: null,
+          createdAt: new Date().toISOString(),
+        },
+        ...prev,
+      ]);
+      triggerHaptic('medium');
+      showToast(`Reminder sent to ${unreadMembers.length} unread member(s).`);
+    },
+    [memberships, posts, readReceipts, showToast],
+  );
+
+  const toggleCheckIn = useCallback(
+    (registrationId: string) => {
+      setRegistrations((prev) =>
+        prev.map((r) =>
+          r.id === registrationId
+            ? { ...r, checkedInAt: r.checkedInAt ? null : new Date().toISOString() }
+            : r,
+        ),
+      );
+      triggerHaptic('success');
+      showToast('Attendance updated.');
+    },
+    [showToast],
+  );
+
+  const refreshData = useCallback(() => {
+    if (backendApi.isReady) {
+      void Promise.all([
+        backendApi.fetchClubs(),
+        backendApi.fetchPublishedEvents(),
+      ])
+        .then(() => showToast('Synced with campus server.'))
+        .catch(() => showToast('Offline — showing saved data.'));
+      return;
+    }
+    showToast('Up to date.');
+  }, [showToast]);
 
   const editPost = useCallback(
     (
@@ -1358,8 +1350,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     cancelRegistration,
     submitUtr,
     reviewPayment,
+    toggleCheckIn,
     createPost,
     editPost,
+    togglePinPost,
+    votePoll,
+    remindUnread,
     deletePost,
     addReply,
     deleteReply,
@@ -1376,13 +1372,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     updateAllowedDomains,
     deleteAccount,
     addAudit,
+    refreshData,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
-}
-
-export function useApp(): AppContextValue {
-  const ctx = useContext(AppContext);
-  if (!ctx) throw new Error('useApp must be used inside AppProvider');
-  return ctx;
 }
