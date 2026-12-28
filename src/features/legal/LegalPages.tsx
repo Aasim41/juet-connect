@@ -25,7 +25,7 @@ export function PrivacyPage() {
           <strong>Deletion:</strong> you can delete your account anytime from inside the app or the public Delete Account page.
         </p>
         <p>
-          <strong>Status:</strong> unofficial, student-built app. Contact the student maintainer before any official campus rollout.
+          <strong>Contact:</strong> Reach out to the JUET Connect maintainer for questions, corrections, or campus rollout inquiries.
         </p>
       </Card>
     </div>
@@ -38,7 +38,7 @@ export function TermsPage() {
       <PageHeader title="Terms of use" subtitle="Simple ground rules for students and coordinators." />
       <Card className="space-y-3 text-base text-slate-700 dark:text-slate-300">
         <p>
-          JUET Connect is an unofficial, student-built platform to make campus clubs, fests and events easier to follow.
+          JUET Connect is a campus platform to make clubs, fests and events easier to follow.
         </p>
         <p>
           Refunds for paid events are handled directly by the event organiser outside the app. Do not enter fake or duplicate UTR references.

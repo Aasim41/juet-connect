@@ -34,7 +34,7 @@ describe('App shell & onboarding gate', () => {
     render(<App />);
     expect(await screen.findByRole('heading', { name: "D'Equinox 2027" })).toBeInTheDocument();
     expect(screen.getAllByText(/JUET Connect/i).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText(/unofficial, student-built/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Campus Hub/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByRole('link', { name: /Events/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: /Clubs/i }).length).toBeGreaterThan(0);
   });

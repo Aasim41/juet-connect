@@ -137,7 +137,7 @@ export function Layout() {
                   }`}
                   style={activeWorld ? { color: activeWorld.textMuted } : undefined}
                 >
-                  Unofficial • Student-built
+                  Campus Hub
                 </span>
               </span>
             </Link>
@@ -218,7 +218,7 @@ export function Layout() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>JUET Connect — unofficial, student-built campus app.</span>
+            <span>JUET Connect — campus clubs, fests and notices.</span>
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <Link to="/archive" className="underline-offset-2 hover:underline">

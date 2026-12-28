@@ -1,7 +1,7 @@
 {
   "name": "JUET Connect",
   "short_name": "JUET Connect",
-  "description": "Unofficial, student-built app for JUET Guna clubs, wings, fests, events and notices.",
+  "description": "Campus app for JUET Guna clubs, wings, fests, events and notices.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

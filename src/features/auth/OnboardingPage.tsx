@@ -439,7 +439,7 @@ export function OnboardingPage() {
                 className="mt-0.5 h-4 w-4 shrink-0"
               />
               <span>
-                I understand JUET Connect is unofficial and student-built, and I agree to the{' '}
+                I agree to the{' '}
                 <Link to="/privacy" className="font-semibold text-blue-700 underline dark:text-blue-400">
                   Privacy Policy
                 </Link>{' '}
