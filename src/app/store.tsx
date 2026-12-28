@@ -1,7 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
-  DEMO_PROFILES,
   INITIAL_AUDIT_LOG,
   INITIAL_CLUBS,
   INITIAL_EDITIONS,
@@ -14,6 +13,7 @@ import {
   INITIAL_POST_REPLIES,
   INITIAL_REGISTRATIONS,
   INITIAL_REPORTS,
+  INITIAL_ROLE_REQUESTS,
   INITIAL_SETTINGS,
   INITIAL_TEAMS,
 } from '../lib/mockData';
@@ -38,6 +38,8 @@ import type {
   Profile,
   Registration,
   ReportItem,
+  RequestedRole,
+  RoleRequest,
   Team,
   UserRole,
 } from '../lib/types';
@@ -69,6 +71,7 @@ interface AppContextValue {
   notifications: AppNotification[];
   reports: ReportItem[];
   auditLog: AuditLogEntry[];
+  roleRequests: RoleRequest[];
   settings: AppSettings;
   isManager: boolean;
   managedClubIds: string[];
@@ -83,7 +86,10 @@ interface AppContextValue {
     year: number;
     phone: string;
     onboarded?: boolean;
+    requestedRole?: RequestedRole;
   }) => void;
+  submitRoleRequest: (requestedRole: 'coordinator' | 'organiser', targetIds: string[]) => void;
+  decideRoleRequest: (requestId: string, approve: boolean) => void;
   joinClub: (clubId: string) => void;
   leaveClub: (clubId: string) => void;
   toggleMuteClub: (clubId: string) => void;
@@ -163,22 +169,21 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
-const THEME_MODE_KEY = 'juet-connect-theme-mode';
-const USER_STORAGE_KEY = 'juet-connect-user';
-const MEMBERSHIPS_STORAGE_KEY = 'juet-connect-memberships';
-const REPLIES_STORAGE_KEY = 'juet-connect-replies';
-const READS_STORAGE_KEY = 'juet-connect-reads';
-const POSTS_STORAGE_KEY = 'juet-connect-posts';
-const EVENTS_STORAGE_KEY = 'juet-connect-events';
-const REGISTRATIONS_STORAGE_KEY = 'juet-connect-registrations';
-const TEAMS_STORAGE_KEY = 'juet-connect-teams';
-const NOTIFICATIONS_STORAGE_KEY = 'juet-connect-notifications';
-const REPORTS_STORAGE_KEY = 'juet-connect-reports';
-const AUDIT_STORAGE_KEY = 'juet-connect-audit';
-const CLUBS_STORAGE_KEY = 'juet-connect-clubs';
-const EDITIONS_STORAGE_KEY = 'juet-connect-editions';
-
-const ORGANISER_USER_IDS = new Set(['u-org']);
+const THEME_MODE_KEY = 'juet-connect-v2-theme-mode';
+const USER_STORAGE_KEY = 'juet-connect-v2-user';
+const MEMBERSHIPS_STORAGE_KEY = 'juet-connect-v2-memberships';
+const REPLIES_STORAGE_KEY = 'juet-connect-v2-replies';
+const READS_STORAGE_KEY = 'juet-connect-v2-reads';
+const POSTS_STORAGE_KEY = 'juet-connect-v2-posts';
+const EVENTS_STORAGE_KEY = 'juet-connect-v2-events';
+const REGISTRATIONS_STORAGE_KEY = 'juet-connect-v2-registrations';
+const TEAMS_STORAGE_KEY = 'juet-connect-v2-teams';
+const NOTIFICATIONS_STORAGE_KEY = 'juet-connect-v2-notifications';
+const REPORTS_STORAGE_KEY = 'juet-connect-v2-reports';
+const AUDIT_STORAGE_KEY = 'juet-connect-v2-audit';
+const CLUBS_STORAGE_KEY = 'juet-connect-v2-clubs';
+const EDITIONS_STORAGE_KEY = 'juet-connect-v2-editions';
+const ROLE_REQUESTS_STORAGE_KEY = 'juet-connect-v2-role-requests';
 
 function loadJson<T>(key: string, fallback: T): T {
   try {
@@ -256,6 +261,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [auditLog, setAuditLog] = useState<AuditLogEntry[]>(() =>
     loadJson<AuditLogEntry[]>(AUDIT_STORAGE_KEY, INITIAL_AUDIT_LOG),
   );
+  const [roleRequests, setRoleRequests] = useState<RoleRequest[]>(() =>
+    loadJson<RoleRequest[]>(ROLE_REQUESTS_STORAGE_KEY, INITIAL_ROLE_REQUESTS),
+  );
   const [settings, setSettings] = useState<AppSettings>(INITIAL_SETTINGS);
   const [reportedKeys, setReportedKeys] = useState<Set<string>>(() => new Set());
 
@@ -332,6 +340,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [auditLog]);
 
   useEffect(() => {
+    saveJson(ROLE_REQUESTS_STORAGE_KEY, roleRequests);
+  }, [roleRequests]);
+
+  useEffect(() => {
     if (!toast) return;
     const timer = window.setTimeout(() => setToast(null), 3200);
     return () => window.clearTimeout(timer);
@@ -364,11 +376,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const managedEditionIds = useMemo(() => {
     if (!currentUser) return [];
     if (currentUser.isAdmin) return editions.map((ed) => ed.id);
-    if (ORGANISER_USER_IDS.has(currentUser.id)) {
-      return ['ed-dequinox-2027', 'ed-dequinox-2026', 'ed-tachyon-2026'];
-    }
-    return [];
-  }, [currentUser, editions]);
+    return roleRequests
+      .filter(
+        (req) =>
+          req.userId === currentUser.id &&
+          req.requestedRole === 'organiser' &&
+          req.status === 'approved',
+      )
+      .map((req) => req.targetId);
+  }, [currentUser, editions, roleRequests]);
 
   const role: UserRole = useMemo(() => {
     if (!currentUser) return 'visitor';
@@ -418,25 +434,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const signInWithEmail = useCallback((rawEmail: string): Profile => {
     const email = rawEmail.trim().toLowerCase();
-    const matched = Object.values(DEMO_PROFILES).find((p) => p.email.toLowerCase() === email);
-    if (matched) {
-      const next: Profile = { ...matched, onboarded: currentUser?.email === email ? currentUser.onboarded : false };
-      setCurrentUser(next);
-      return next;
-    }
     const suggested = suggestEnrolmentFromEmail(email);
     const idSlug = (suggested || email.split('@')[0] || 'student').toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const created: Profile = {
       id: `u-${idSlug}`,
-      fullName: '',
+      fullName: currentUser?.email === email ? currentUser.fullName : '',
       email,
-      enrolmentNo: suggested || null,
-      branch: 'CSE',
-      year: 1,
-      phone: null,
+      enrolmentNo: suggested || (currentUser?.email === email ? currentUser.enrolmentNo : null),
+      branch: currentUser?.email === email ? currentUser.branch : 'CSE',
+      year: currentUser?.email === email ? currentUser.year : 1,
+      phone: currentUser?.email === email ? currentUser.phone : null,
       isAdmin: false,
       isSuspended: false,
       onboarded: false,
+      requestedRole: 'member',
     };
     setCurrentUser(created);
     return created;
@@ -455,6 +466,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       year: number;
       phone: string;
       onboarded?: boolean;
+      requestedRole?: RequestedRole;
     }) => {
       const cleanPhone = updates.phone.replace(/\D/g, '').slice(0, 10);
       setCurrentUser((prev) => {
@@ -467,11 +479,101 @@ export function AppProvider({ children }: { children: ReactNode }) {
           year: updates.year,
           phone: cleanPhone || null,
           onboarded: updates.onboarded ?? true,
+          requestedRole: updates.requestedRole ?? prev.requestedRole ?? 'member',
         };
       });
       showToast('Profile saved.');
     },
     [showToast],
+  );
+
+  const submitRoleRequest = useCallback(
+    (requestedRole: 'coordinator' | 'organiser', targetIds: string[]) => {
+      if (!currentUser || targetIds.length === 0) return;
+      const now = new Date().toISOString();
+      setRoleRequests((prev) => {
+        const additions: RoleRequest[] = [];
+        for (const targetId of targetIds) {
+          const exists = prev.some(
+            (r) =>
+              r.userId === currentUser.id &&
+              r.requestedRole === requestedRole &&
+              r.targetId === targetId &&
+              r.status === 'pending',
+          );
+          if (exists) continue;
+          const targetName =
+            requestedRole === 'coordinator'
+              ? clubs.find((c) => c.id === targetId)?.name ?? 'Club'
+              : (() => {
+                  const ed = editions.find((e) => e.id === targetId);
+                  return ed ? `${ed.festName} ${ed.year}` : 'Fest';
+                })();
+          additions.push({
+            id: `rr-${Date.now()}-${targetId}`,
+            userId: currentUser.id,
+            userName: currentUser.fullName || currentUser.enrolmentNo || currentUser.email,
+            email: currentUser.email,
+            enrolmentNo: currentUser.enrolmentNo,
+            requestedRole,
+            targetId,
+            targetName,
+            status: 'pending',
+            createdAt: now,
+          });
+        }
+        return additions.length > 0 ? [...additions, ...prev] : prev;
+      });
+      showToast(
+        requestedRole === 'coordinator'
+          ? 'Coordinator request submitted for admin approval.'
+          : 'Organiser request submitted for admin approval.',
+      );
+    },
+    [clubs, currentUser, editions, showToast],
+  );
+
+  const decideRoleRequest = useCallback(
+    (requestId: string, approve: boolean) => {
+      const req = roleRequests.find((r) => r.id === requestId);
+      if (!req) return;
+      setRoleRequests((prev) =>
+        prev.map((r) => (r.id === requestId ? { ...r, status: approve ? 'approved' : 'declined' } : r)),
+      );
+      if (approve && req.requestedRole === 'coordinator') {
+        setMemberships((prev) => {
+          const existing = prev.find((m) => m.clubId === req.targetId && m.userId === req.userId);
+          if (existing) {
+            return prev.map((m) =>
+              m.clubId === req.targetId && m.userId === req.userId
+                ? { ...m, role: 'coordinator', status: 'approved' }
+                : m,
+            );
+          }
+          return [
+            ...prev,
+            {
+              clubId: req.targetId,
+              userId: req.userId,
+              userName: req.userName,
+              enrolmentNo: req.enrolmentNo,
+              branch: null,
+              year: null,
+              role: 'coordinator',
+              status: 'approved',
+              muted: false,
+              joinedAt: new Date().toISOString(),
+            },
+          ];
+        });
+      }
+      addAudit(
+        approve ? `approved_${req.requestedRole}` : `declined_${req.requestedRole}`,
+        `${req.userName} → ${req.targetName}`,
+      );
+      showToast(approve ? `${req.userName} approved as ${req.requestedRole}.` : 'Request declined.');
+    },
+    [addAudit, roleRequests, showToast],
   );
 
   const joinClub = useCallback(
@@ -1203,6 +1305,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setReplies((prev) => prev.filter((r) => r.authorId !== uid));
       setReadReceipts((prev) => prev.filter((r) => r.userId !== uid));
       setRegistrations((prev) => prev.filter((r) => r.userId !== uid));
+      setRoleRequests((prev) => prev.filter((r) => r.userId !== uid));
     }
     setCurrentUser(null);
     saveJson(USER_STORAGE_KEY, null);
@@ -1234,6 +1337,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     notifications,
     reports,
     auditLog,
+    roleRequests,
     settings,
     isManager,
     managedClubIds,
@@ -1242,6 +1346,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     signInWithEmail,
     signOut,
     updateProfile,
+    submitRoleRequest,
+    decideRoleRequest,
     joinClub,
     leaveClub,
     toggleMuteClub,

@@ -16,18 +16,19 @@ describe('App shell & onboarding gate', () => {
 
   it('renders Home screen with bottom tabs once onboarded', async () => {
     localStorage.setItem(
-      'juet-connect-user',
+      'juet-connect-v2-user',
       JSON.stringify({
-        id: 'u-student',
-        fullName: 'Aarav Sharma',
-        email: '251b715@juetguna.in',
-        enrolmentNo: '251B715',
+        id: 'u-test-student',
+        fullName: 'Student Name',
+        email: 'student@juetguna.in',
+        enrolmentNo: '251B000',
         branch: 'CSE',
         year: 1,
-        phone: '9876543210',
+        phone: '9000000000',
         isAdmin: false,
         isSuspended: false,
         onboarded: true,
+        requestedRole: 'member',
       }),
     );
     render(<App />);

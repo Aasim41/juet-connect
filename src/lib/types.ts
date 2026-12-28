@@ -1,4 +1,18 @@
 export type UserRole = 'visitor' | 'student' | 'coordinator' | 'organiser' | 'admin';
+export type RequestedRole = 'member' | 'coordinator' | 'organiser';
+
+export interface RoleRequest {
+  id: string;
+  userId: string;
+  userName: string;
+  email: string;
+  enrolmentNo: string | null;
+  requestedRole: 'coordinator' | 'organiser';
+  targetId: string;
+  targetName: string;
+  status: 'pending' | 'approved' | 'declined';
+  createdAt: string;
+}
 
 export type ListViewState = 'ready' | 'loading' | 'empty' | 'error';
 
@@ -41,6 +55,7 @@ export interface Profile {
   isAdmin: boolean;
   isSuspended: boolean;
   onboarded: boolean;
+  requestedRole?: RequestedRole;
 }
 
 export interface Club {

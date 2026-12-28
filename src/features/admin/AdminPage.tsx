@@ -20,10 +20,12 @@ export function AdminPage() {
     events,
     reports,
     auditLog,
+    roleRequests,
     settings,
     createClub,
     assignCoordinator,
     removeCoordinator,
+    decideRoleRequest,
     resolveReport,
     updateAllowedDomains,
   } = useApp();
@@ -69,6 +71,50 @@ export function AdminPage() {
           <p className="text-sm text-slate-500">Open reports</p>
         </Card>
       </div>
+
+      {/* Role requests */}
+      <section className="space-y-3">
+        <h2 className="text-lg font-bold">
+          Role requests ({roleRequests.filter((r) => r.status === 'pending').length} pending)
+        </h2>
+        {roleRequests.length === 0 ? (
+          <Card>
+            <p className="text-sm text-slate-600 dark:text-slate-400">No role requests yet.</p>
+          </Card>
+        ) : (
+          roleRequests.map((req) => (
+            <Card key={req.id} className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="font-bold">
+                  {req.userName}{' '}
+                  <Badge tone={req.requestedRole === 'coordinator' ? 'teal' : 'terracotta'}>
+                    {req.requestedRole}
+                  </Badge>
+                </p>
+                <p className="text-xs text-slate-500">
+                  {req.targetName} • {req.enrolmentNo ?? req.email}
+                </p>
+              </div>
+              {req.status === 'pending' ? (
+                <div className="flex gap-2">
+                  <Button onClick={() => decideRoleRequest(req.id, true)} className="min-h-10 text-xs">
+                    Approve
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    onClick={() => decideRoleRequest(req.id, false)}
+                    className="min-h-10 text-xs"
+                  >
+                    Decline
+                  </Button>
+                </div>
+              ) : (
+                <Badge tone={req.status === 'approved' ? 'green' : 'red'}>{req.status}</Badge>
+              )}
+            </Card>
+          ))
+        )}
+      </section>
 
       {/* Create club */}
       <Card>
@@ -287,39 +333,51 @@ export function AdminPage() {
       {/* Reports */}
       <section className="space-y-3">
         <h2 className="text-lg font-bold">Reports</h2>
-        {reports.map((report) => (
-          <Card key={report.id} className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="font-bold">{report.targetTitle}</p>
-              <p className="text-sm text-slate-600 dark:text-slate-400">
-                {report.reason} • by {report.reporterName}
-              </p>
-            </div>
-            {report.resolved ? (
-              <Badge tone="green">Resolved</Badge>
-            ) : (
-              <Button variant="secondary" onClick={() => resolveReport(report.id)}>
-                <Check className="h-4 w-4" aria-hidden="true" />
-                Mark resolved
-              </Button>
-            )}
+        {reports.length === 0 ? (
+          <Card>
+            <p className="text-sm text-slate-600 dark:text-slate-400">No open reports.</p>
           </Card>
-        ))}
+        ) : (
+          reports.map((report) => (
+            <Card key={report.id} className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="font-bold">{report.targetTitle}</p>
+                <p className="text-sm text-slate-600 dark:text-slate-400">
+                  {report.reason} • by {report.reporterName}
+                </p>
+              </div>
+              {report.resolved ? (
+                <Badge tone="green">Resolved</Badge>
+              ) : (
+                <Button variant="secondary" onClick={() => resolveReport(report.id)}>
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                  Mark resolved
+                </Button>
+              )}
+            </Card>
+          ))
+        )}
       </section>
 
       {/* Audit log */}
       <section className="space-y-3">
         <h2 className="text-lg font-bold">Audit log</h2>
-        <Card className="divide-y divide-slate-100 p-0 dark:divide-slate-800">
-          {auditLog.map((entry) => (
-            <div key={entry.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
-              <span>
-                <strong>{entry.actorName}</strong> {entry.action.replaceAll('_', ' ')} — {entry.target}
-              </span>
-              <span className="text-slate-500">{formatIstTimestamp(entry.createdAt)}</span>
-            </div>
-          ))}
-        </Card>
+        {auditLog.length === 0 ? (
+          <Card>
+            <p className="text-sm text-slate-600 dark:text-slate-400">No admin actions yet.</p>
+          </Card>
+        ) : (
+          <Card className="divide-y divide-slate-100 p-0 dark:divide-slate-800">
+            {auditLog.map((entry) => (
+              <div key={entry.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
+                <span>
+                  <strong>{entry.actorName}</strong> {entry.action.replaceAll('_', ' ')} — {entry.target}
+                </span>
+                <span className="text-slate-500">{formatIstTimestamp(entry.createdAt)}</span>
+              </div>
+            ))}
+          </Card>
+        )}
       </section>
     </div>
   );

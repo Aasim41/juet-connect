@@ -4,7 +4,8 @@ Everything in code is built across Phases 1–9. The remaining steps below requi
 
 ## 1. Supabase (Phases 2–7)
 - [ ] Create project in **Mumbai (`ap-south-1`)**
-- [ ] Run migrations `0001` through `0006` in order + `supabase/seed.sql`
+- [ ] Run migrations `0001` through `0007` in order + `supabase/seed.sql`
+- [ ] Promote your maintainer account via SQL: `update profiles set is_admin = true where email = 'your@juetguna.in';`
 - [ ] Run `supabase test db` (pgTAP RLS & concurrency checks)
 - [ ] Enable Google OAuth; disable email/password public sign-up
 - [ ] Deploy `send-push` and `delete-account` Edge Functions

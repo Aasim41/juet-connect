@@ -25,8 +25,11 @@ export function MePage() {
     signOut,
     currentUser,
     clubs,
+    editions,
     memberships,
     registrations,
+    roleRequests,
+    submitRoleRequest,
     unreadCount,
     themeMode,
     darkMode,
@@ -35,11 +38,18 @@ export function MePage() {
   } = useApp();
 
   const [editing, setEditing] = useState(false);
+  const [roleFormOpen, setRoleFormOpen] = useState(false);
+  const [reqRole, setReqRole] = useState<'coordinator' | 'organiser'>('coordinator');
+  const [reqTargetId, setReqTargetId] = useState('');
   const [fullName, setFullName] = useState(currentUser?.fullName ?? '');
   const [phone, setPhone] = useState(currentUser?.phone ?? '');
   const [branch, setBranch] = useState(currentUser?.branch ?? '');
   const [year, setYear] = useState(currentUser?.year ?? 1);
   const [phoneError, setPhoneError] = useState<string | null>(null);
+
+  const myRoleRequests = currentUser
+    ? roleRequests.filter((r) => r.userId === currentUser.id)
+    : [];
 
   const myClubs = currentUser
     ? memberships
@@ -298,6 +308,97 @@ export function MePage() {
               </span>
               <span className="text-xs font-medium text-slate-500">{themeLabel}</span>
             </button>
+          </Card>
+
+          {/* Role verification status & request */}
+          <Card className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="font-bold">Role</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Current: <span className="capitalize font-semibold">{role}</span>
+                </p>
+              </div>
+              <Button variant="secondary" onClick={() => setRoleFormOpen((prev) => !prev)} className="min-h-10 text-xs">
+                {roleFormOpen ? 'Close' : 'Request role'}
+              </Button>
+            </div>
+
+            {myRoleRequests.length > 0 ? (
+              <div className="space-y-1.5 border-t border-slate-200/80 pt-2.5 dark:border-slate-800/80">
+                {myRoleRequests.map((req) => (
+                  <div key={req.id} className="flex items-center justify-between gap-2 text-xs">
+                    <span className="capitalize text-slate-700 dark:text-slate-300">
+                      {req.requestedRole} — <strong>{req.targetName}</strong>
+                    </span>
+                    <Badge
+                      tone={
+                        req.status === 'approved'
+                          ? 'green'
+                          : req.status === 'declined'
+                            ? 'red'
+                            : 'ochre'
+                      }
+                    >
+                      {req.status}
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+
+            {roleFormOpen ? (
+              <form
+                className="space-y-2.5 border-t border-slate-200/80 pt-3 dark:border-slate-800/80"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!reqTargetId) return;
+                  submitRoleRequest(reqRole, [reqTargetId]);
+                  setReqTargetId('');
+                  setRoleFormOpen(false);
+                }}
+              >
+                <select
+                  value={reqRole}
+                  onChange={(e) => {
+                    setReqRole(e.target.value as 'coordinator' | 'organiser');
+                    setReqTargetId('');
+                  }}
+                  className="min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
+                >
+                  <option value="coordinator">Coordinator (club / wing)</option>
+                  <option value="organiser">Organiser (fest edition)</option>
+                </select>
+                <select
+                  required
+                  value={reqTargetId}
+                  onChange={(e) => setReqTargetId(e.target.value)}
+                  className="min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
+                >
+                  <option value="">
+                    {reqRole === 'coordinator' ? 'Select club or wing' : 'Select fest edition'}
+                  </option>
+                  {reqRole === 'coordinator'
+                    ? clubs
+                        .filter((c) => c.isActive)
+                        .map((club) => (
+                          <option key={club.id} value={club.id}>
+                            {club.name}
+                          </option>
+                        ))
+                    : editions
+                        .filter((ed) => ed.status === 'published')
+                        .map((ed) => (
+                          <option key={ed.id} value={ed.id}>
+                            {ed.festName} {ed.year}
+                          </option>
+                        ))}
+                </select>
+                <Button type="submit" className="min-h-10 w-full text-xs">
+                  Submit for admin approval
+                </Button>
+              </form>
+            ) : null}
           </Card>
 
           {/* My clubs */}

@@ -8,6 +8,7 @@
    - `supabase/migrations/0004_post_replies.sql`
    - `supabase/migrations/0005_post_reads.sql`
    - `supabase/migrations/0006_public_activities_club_notices.sql`
+   - `supabase/migrations/0007_role_requests.sql`
 3. **Seed initial campus data:** run `supabase/seed.sql`.
 4. **Run the pgTAP policy tests** locally (requires Docker + Supabase CLI):
    ```bash
