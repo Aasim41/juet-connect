@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../../app/useApp';
-import { Button, Card, PageHeader } from '../../components/ui/Primitives';
+import { Button, Card } from '../../components/ui/Primitives';
 import { suggestEnrolmentFromEmail } from '../../lib/enrolment';
 import type { RequestedRole } from '../../lib/types';
 
@@ -160,18 +160,28 @@ export function OnboardingPage() {
 
   return (
     <div className="mx-auto max-w-md space-y-4">
-      <PageHeader
-        overline={`Step ${stepIndex} of 4`}
-        title={
-          step === 'signin'
+      {/* Cohesive collegiate welcome banner */}
+      <div className="profile-hero-banner overflow-hidden rounded-2xl p-5 text-white shadow-md">
+        <p className="type-overline text-[#f5d590]">Step {stepIndex} of 4</p>
+        <h1 className="type-headline mt-1 text-white">
+          {step === 'signin'
             ? 'Welcome to JUET Connect'
             : step === 'details'
               ? 'Your details'
               : step === 'clubs'
                 ? 'Role & clubs'
-                : 'Confirm setup'
-        }
-      />
+                : 'Confirm setup'}
+        </h1>
+        <p className="mt-1 text-xs text-stone-200">
+          {step === 'signin'
+            ? 'Sign in with your email to get started.'
+            : step === 'details'
+              ? 'Used for club membership and event coordination.'
+              : step === 'clubs'
+                ? 'Pick your role and the groups you belong to.'
+                : 'Review your profile and finish setup.'}
+        </p>
+      </div>
 
       {/* Step progress bar */}
       <div className="grid grid-cols-4 gap-2" aria-label={`Step ${stepIndex} of 4`}>
@@ -243,35 +253,44 @@ export function OnboardingPage() {
               />
             </label>
 
-            <div className="grid grid-cols-2 gap-3">
-              <label className="block space-y-1">
-                <span className="text-sm font-semibold">Branch *</span>
-                <select
-                  value={branch}
-                  onChange={(e) => setBranch(e.target.value)}
-                  className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
-                >
-                  {BRANCH_OPTIONS.map((b) => (
-                    <option key={b} value={b}>
-                      {b}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block space-y-1">
-                <span className="text-sm font-semibold">Year *</span>
-                <select
-                  value={year}
-                  onChange={(e) => setYear(Number(e.target.value))}
-                  className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
-                >
-                  {[1, 2, 3, 4, 5].map((y) => (
-                    <option key={y} value={y}>
-                      Year {y}
-                    </option>
-                  ))}
-                </select>
-              </label>
+            <div className="space-y-2">
+              <span className="block text-sm font-semibold">Branch *</span>
+              <div className="flex flex-wrap gap-1.5">
+                {BRANCH_OPTIONS.map((b) => (
+                  <button
+                    key={b}
+                    type="button"
+                    onClick={() => setBranch(b)}
+                    className={`font-ui min-h-9 rounded-full border px-3 text-xs font-semibold transition-colors ${
+                      branch === b
+                        ? 'border-[#1b4d3e] bg-[#1b4d3e] text-white dark:border-[#52997c] dark:bg-[#3f8468]'
+                        : 'border-slate-300 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+                    }`}
+                  >
+                    {b}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <span className="block text-sm font-semibold">Year *</span>
+              <div className="grid grid-cols-5 gap-1.5">
+                {[1, 2, 3, 4, 5].map((y) => (
+                  <button
+                    key={y}
+                    type="button"
+                    onClick={() => setYear(y)}
+                    className={`font-ui min-h-10 rounded-xl border text-xs font-semibold transition-colors ${
+                      year === y
+                        ? 'border-[#b84a27] bg-[#b84a27] text-white'
+                        : 'border-slate-300 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+                    }`}
+                  >
+                    Y{y}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <label className="block space-y-1">
@@ -401,7 +420,7 @@ export function OnboardingPage() {
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             </Button>
             <Button onClick={handleRoleStepNext} className="flex-1">
-              Continue
+              {selectedRole === 'member' && selectedClubIds.length === 0 ? 'Skip for now' : 'Continue'}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Button>
           </div>

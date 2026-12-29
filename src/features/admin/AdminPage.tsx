@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Check, Plus, Shield, UserPlus, X } from 'lucide-react';
 import { useApp } from '../../app/useApp';
-import { Badge, Button, Card, PageHeader } from '../../components/ui/Primitives';
+import { Badge, Button, Card } from '../../components/ui/Primitives';
 import { formatIstTimestamp } from '../../lib/dates';
 
 const PARENT_OPTIONS = [
@@ -54,7 +54,13 @@ export function AdminPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Admin panel" subtitle="Clubs, reports, sign-in domains and audit log." />
+      <div className="profile-hero-banner rounded-2xl p-5 text-white shadow-md">
+        <p className="type-overline text-[#f5d590]">Administration</p>
+        <h1 className="type-headline mt-1 text-white">Admin panel</h1>
+        <p className="mt-1 text-xs text-stone-200">
+          Role approvals, clubs, reports, domains and audit log.
+        </p>
+      </div>
 
       {/* Basic counts */}
       <div className="grid grid-cols-3 gap-3">

@@ -9,10 +9,11 @@ import { usePageEntrance } from '../../lib/animations';
 import { formatCountdownLabel } from '../../lib/dates';
 
 export function HomePage() {
-  const { editions, events, clubs, posts, registrations, memberships, managedClubIds, currentUser, role } =
+  const { editions, events, clubs, posts, registrations, memberships, managedClubIds, currentUser, role, joinClub } =
     useApp();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [nowMs] = useState(() => Date.now());
+  const [noticeFilter, setNoticeFilter] = useState<'all' | 'pinned' | 'mine' | 'polls'>('all');
   usePageEntrance(rootRef, [currentUser?.id]);
 
   const featuredEdition =
@@ -54,11 +55,18 @@ export function HomePage() {
       if (post.audience === 'members') {
         if (role === 'admin') return true;
         if (managedClubIds.includes(post.clubId)) return true;
-        return myClubIds.has(post.clubId);
+        if (!myClubIds.has(post.clubId)) return false;
       }
+      if (noticeFilter === 'pinned' && !post.isPinned) return false;
+      if (noticeFilter === 'mine' && !myClubIds.has(post.clubId)) return false;
+      if (noticeFilter === 'polls' && !post.poll) return false;
       return true;
     })
     .sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)) || b.createdAt.localeCompare(a.createdAt));
+
+  const suggestedClubs = clubs
+    .filter((c) => c.isActive && !myClubIds.has(c.id))
+    .slice(0, 4);
 
   const firstName = currentUser?.fullName?.split(' ')[0] ?? null;
 
@@ -183,7 +191,7 @@ export function HomePage() {
       ) : null}
 
       {/* Latest club & wing notices */}
-      <section aria-labelledby="posts-heading" className="space-y-4" data-anim="card">
+      <section aria-labelledby="posts-heading" className="space-y-3" data-anim="card">
         <div className="flex items-end justify-between border-b border-slate-200/80 pb-2 dark:border-slate-800/80">
           <div className="flex items-center gap-2.5">
             <span className="h-7 w-1 rounded-full bg-[#1b4d3e] dark:bg-[#52997c]" aria-hidden="true" />
@@ -202,18 +210,63 @@ export function HomePage() {
           </Link>
         </div>
 
+        {/* Notice quick filters */}
+        <div className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5">
+          {(
+            [
+              { id: 'all', label: 'All' },
+              { id: 'pinned', label: 'Pinned' },
+              { id: 'mine', label: 'My clubs' },
+              { id: 'polls', label: 'Polls' },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setNoticeFilter(item.id)}
+              className={`font-ui min-h-8 shrink-0 rounded-full border px-3 text-xs font-semibold transition-colors ${
+                noticeFilter === item.id
+                  ? 'border-[#1b4d3e] bg-[#1b4d3e] text-white dark:border-[#52997c] dark:bg-[#3f8468]'
+                  : 'glass-surface border text-slate-700 dark:text-slate-200'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
         <ListStateGuard
           state="ready"
           isEmpty={visiblePosts.length === 0}
-          emptyTitle="No notices yet"
-          emptyBody="Join a club or wing to receive its updates here."
+          emptyTitle={noticeFilter === 'all' ? 'No notices yet' : `No ${noticeFilter} notices`}
+          emptyBody={
+            suggestedClubs.length > 0
+              ? 'Join a few clubs below to receive their updates and polls here.'
+              : 'Club announcements and polls will appear here as soon as they are posted.'
+          }
           emptyAction={
-            <Link
-              to="/clubs"
-              className="btn-forest font-ui inline-flex min-h-12 items-center rounded-xl px-4 text-sm font-semibold text-white"
-            >
-              Explore clubs
-            </Link>
+            <div className="space-y-3">
+              {suggestedClubs.length > 0 && currentUser ? (
+                <div className="flex flex-wrap justify-center gap-1.5">
+                  {suggestedClubs.map((club) => (
+                    <button
+                      key={club.id}
+                      type="button"
+                      onClick={() => joinClub(club.id)}
+                      className="font-ui min-h-9 rounded-full border border-[#215e5d]/30 bg-[#d9ebe9] px-3 text-xs font-semibold text-[#143d3c] hover:opacity-90 dark:border-[#5ea8a5]/35 dark:bg-[#173332] dark:text-[#b2e0dd]"
+                    >
+                      + {club.name}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              <Link
+                to="/clubs"
+                className="btn-forest font-ui inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold text-white"
+              >
+                Explore clubs
+              </Link>
+            </div>
           }
         >
           <div data-anim="stagger" className="space-y-4">

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../../app/useApp';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { ClubLogo } from '../../components/EntityLogo';
 import { Badge, Button, Card, ListStateGuard, PageHeader, StatusBadge } from '../../components/ui/Primitives';
 import { formatIstDateTime, formatIstTimestamp, formatPaise } from '../../lib/dates';
@@ -32,12 +33,12 @@ export function MePage() {
     submitRoleRequest,
     unreadCount,
     themeMode,
-    darkMode,
-    cycleThemeMode,
+    setThemeMode,
     updateProfile,
   } = useApp();
 
   const [editing, setEditing] = useState(false);
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [roleFormOpen, setRoleFormOpen] = useState(false);
   const [reqRole, setReqRole] = useState<'coordinator' | 'organiser'>('coordinator');
   const [reqTargetId, setReqTargetId] = useState('');
@@ -67,12 +68,11 @@ export function MePage() {
     ? registrations.filter((r) => r.userId === currentUser.id && r.status !== 'cancelled').length
     : 0;
 
-  const themeLabel =
-    themeMode === 'system'
-      ? `Follow phone (${darkMode ? 'Dark' : 'Light'})`
-      : themeMode === 'dark'
-        ? 'Dark'
-        : 'Light';
+  const themeOptions: Array<{ id: 'system' | 'light' | 'dark'; label: string; icon: typeof Monitor }> = [
+    { id: 'system', label: 'System', icon: Monitor },
+    { id: 'light', label: 'Light', icon: Sun },
+    { id: 'dark', label: 'Dark', icon: Moon },
+  ];
 
   return (
     <div className="space-y-3.5">
@@ -291,23 +291,30 @@ export function MePage() {
                 <ChevronRight className="h-4 w-4 text-slate-500" aria-hidden="true" />
               </Link>
             ) : null}
-            <button
-              type="button"
-              onClick={cycleThemeMode}
-              className="flex min-h-12 w-full items-center justify-between px-3.5 py-2.5 text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-800/50"
-            >
-              <span className="flex items-center gap-2.5 font-semibold">
-                {themeMode === 'system' ? (
-                  <Monitor className="h-4 w-4 text-slate-600 dark:text-slate-300" />
-                ) : darkMode ? (
-                  <Sun className="h-4 w-4 text-amber-500" />
-                ) : (
-                  <Moon className="h-4 w-4 text-slate-600" />
-                )}
-                Appearance
-              </span>
-              <span className="text-xs font-medium text-slate-500">{themeLabel}</span>
-            </button>
+            <div className="space-y-2 px-3.5 py-3">
+              <p className="text-sm font-semibold">Appearance</p>
+              <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-slate-100/90 p-1 dark:bg-slate-800/80">
+                {themeOptions.map((opt) => {
+                  const Icon = opt.icon;
+                  const active = themeMode === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setThemeMode(opt.id)}
+                      className={`font-ui inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition-all ${
+                        active
+                          ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white'
+                          : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </Card>
 
           {/* Role verification status & request */}
@@ -451,10 +458,7 @@ export function MePage() {
           <div className="flex flex-wrap gap-3">
             <Button
               variant="secondary"
-              onClick={() => {
-                signOut();
-                navigate('/onboarding', { replace: true });
-              }}
+              onClick={() => setConfirmSignOut(true)}
             >
               <LogOut className="h-5 w-5" aria-hidden="true" />
               Sign out
@@ -467,6 +471,20 @@ export function MePage() {
               Delete account
             </Link>
           </div>
+
+          <ConfirmDialog
+            open={confirmSignOut}
+            title="Sign out?"
+            message="You will need to complete sign-in again to view your clubs and registrations."
+            confirmLabel="Sign out"
+            danger={false}
+            onCancel={() => setConfirmSignOut(false)}
+            onConfirm={() => {
+              setConfirmSignOut(false);
+              signOut();
+              navigate('/onboarding', { replace: true });
+            }}
+          />
         </>
       )}
     </div>

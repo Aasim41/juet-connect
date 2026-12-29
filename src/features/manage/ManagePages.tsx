@@ -43,21 +43,24 @@ export function ManageHubPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Manage"
-        subtitle="Post notices with images, review members and verify payments."
-        action={
-          role === 'admin' ? (
-            <Link
-              to="/admin"
-              className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 font-semibold dark:border-slate-700 dark:bg-slate-900"
-            >
-              <Shield className="h-5 w-5" aria-hidden="true" />
-              Admin panel
-            </Link>
-          ) : null
-        }
-      />
+      <div className="profile-hero-banner flex flex-wrap items-center justify-between gap-3 rounded-2xl p-5 text-white shadow-md">
+        <div>
+          <p className="type-overline text-[#f5d590]">Campus operations</p>
+          <h1 className="type-headline mt-1 text-white">Manage</h1>
+          <p className="mt-1 text-xs text-stone-200">
+            Notices, polls, attendance, members and payment verification.
+          </p>
+        </div>
+        {role === 'admin' ? (
+          <Link
+            to="/admin"
+            className="glass-chip font-ui inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-xs font-semibold text-white hover:bg-white/20"
+          >
+            <Shield className="h-4 w-4" aria-hidden="true" />
+            Admin panel
+          </Link>
+        ) : null}
+      </div>
 
       {managedClubs.length > 0 ? (
         <section className="space-y-3">

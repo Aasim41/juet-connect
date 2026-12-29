@@ -635,7 +635,7 @@ export function EventDetailPage() {
 
       {/* Report */}
       {currentUser ? (
-        <div className="flex justify-end">
+        <div className="flex justify-end pb-16">
           <button
             type="button"
             onClick={() => submitReport('event', event.id, event.title, 'Reported from event page')}
@@ -644,6 +644,26 @@ export function EventDetailPage() {
             <Flag className="h-4 w-4" aria-hidden="true" />
             Report event
           </button>
+        </div>
+      ) : null}
+
+      {/* Sticky mobile registration bar */}
+      {!myReg && !isArchived && event.status === 'published' && isClubMember && !isFull ? (
+        <div className="safe-bottom fixed inset-x-0 bottom-16 z-20 px-4 pb-2 sm:bottom-20">
+          <div className="glass-surface mx-auto flex max-w-3xl items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 shadow-lg">
+            <div className="min-w-0">
+              <p className="font-ui text-sm font-bold text-slate-900 dark:text-slate-50">
+                {formatPaise(event.feePaise)}
+                {event.feePaise > 0 ? ` / ${event.feeBasis}` : ''}
+              </p>
+              <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                {seatsLeft === null ? 'Open seats' : `${seatsLeft} seats left`}
+              </p>
+            </div>
+            <Button onClick={handleRegister} className="min-h-10 shrink-0 px-5 text-sm">
+              {currentUser ? (event.feePaise > 0 ? 'Hold seat' : 'Register') : 'Sign in'}
+            </Button>
+          </div>
         </div>
       ) : null}
     </div>

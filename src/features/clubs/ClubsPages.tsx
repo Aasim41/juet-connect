@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { ArrowLeft, Bell, BellOff, ExternalLink, Search, Users } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '../../app/useApp';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { ClubLogo } from '../../components/EntityLogo';
 import { EventCard } from '../../components/EventCard';
 import { PostCard } from '../../components/PostCard';
@@ -67,39 +68,42 @@ export function ClubsPage() {
         />
       </div>
 
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" aria-hidden="true" />
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search clubs…"
-          aria-label="Search clubs"
-          className="min-h-10 w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3 text-sm dark:border-slate-700 dark:bg-slate-900"
-        />
-      </div>
+      {/* Sticky search & category bar */}
+      <div className="sticky top-16 z-20 -mx-4 space-y-2.5 bg-[#f7f3ea]/90 px-4 py-2 backdrop-blur-md dark:bg-[#14110f]/90">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" aria-hidden="true" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search clubs…"
+            aria-label="Search clubs"
+            className="glass-surface min-h-10 w-full rounded-xl border pl-9 pr-3 text-sm"
+          />
+        </div>
 
-      <div className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5">
-        {categories.map((cat) => {
-          const catAccent = getCategoryAccent(cat);
-          const isActive = category === cat;
-          return (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setCategory(cat)}
-              className={`font-ui min-h-8 shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold transition-all ${
-                isActive
-                  ? cat === 'All'
-                    ? 'border-[#1b4d3e] bg-[#1b4d3e] text-white dark:border-[#52997c] dark:bg-[#3f8468]'
-                    : catAccent.solidPillClass
-                  : 'glass-surface border text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
-              }`}
-            >
-              {cat}
-            </button>
-          );
-        })}
+        <div className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5">
+          {categories.map((cat) => {
+            const catAccent = getCategoryAccent(cat);
+            const isActive = category === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setCategory(cat)}
+                className={`font-ui min-h-8 shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold transition-all ${
+                  isActive
+                    ? cat === 'All'
+                      ? 'border-[#1b4d3e] bg-[#1b4d3e] text-white dark:border-[#52997c] dark:bg-[#3f8468]'
+                      : catAccent.solidPillClass
+                    : 'glass-surface border text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
+                }`}
+              >
+                {cat}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <ListStateGuard
@@ -198,6 +202,7 @@ export function ClubDetailPage() {
   } = useApp();
 
   const [tab, setTab] = useState<'about' | 'posts' | 'activities'>('about');
+  const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
   const [nowMs] = useState(() => Date.now());
   const detailRef = useRef<HTMLDivElement | null>(null);
   const tabPanelRef = useRef<HTMLDivElement | null>(null);
@@ -301,7 +306,7 @@ export function ClubDetailPage() {
             </>
           ) : (
             <>
-              <Button variant="secondary" onClick={() => leaveClub(club.id)}>
+              <Button variant="secondary" onClick={() => setConfirmLeaveOpen(true)}>
                 Leave club
               </Button>
               <Button variant="ghost" onClick={() => toggleMuteClub(club.id)}>
@@ -492,6 +497,18 @@ export function ClubDetailPage() {
         </Card>
       )}
       </div>
+
+      <ConfirmDialog
+        open={confirmLeaveOpen}
+        title={`Leave ${club.name}?`}
+        message="You will stop receiving members-only notices and polls from this group."
+        confirmLabel="Leave club"
+        onCancel={() => setConfirmLeaveOpen(false)}
+        onConfirm={() => {
+          setConfirmLeaveOpen(false);
+          leaveClub(club.id);
+        }}
+      />
     </div>
   );
 }

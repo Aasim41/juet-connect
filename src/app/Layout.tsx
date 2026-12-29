@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Bell, CalendarDays, Compass, Home, LayoutDashboard, Monitor, Moon, Sun, User, Users, WifiOff, X } from 'lucide-react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Bell, CalendarDays, Compass, Home, LayoutDashboard, Monitor, Moon, Search, Sun, User, Users, WifiOff, X } from 'lucide-react';
+import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { useApp } from './useApp';
 import { AppLogo } from '../components/EntityLogo';
 import { PullToRefresh } from '../components/PullToRefresh';
+import { SearchSheet } from '../components/SearchSheet';
 import { Button } from '../components/ui/Primitives';
 import { useToastMotion } from '../lib/animations';
 import { resolveActivePageWorld } from '../lib/pageTheme';
@@ -13,6 +14,8 @@ interface NavItem {
   label: string;
   icon: typeof Home;
   end?: boolean;
+  activeClass: string;
+  pillClass: string;
 }
 
 export function Layout() {
@@ -30,10 +33,12 @@ export function Layout() {
   } = useApp();
   const location = useLocation();
   const navigate = useNavigate();
+  const navType = useNavigationType();
   const toastRef = useRef<HTMLDivElement | null>(null);
   const toastVisible = Boolean(toast && !notificationPromptOpen);
   const activeWorld = resolveActivePageWorld(location.pathname);
   const isHome = location.pathname === '/';
+  const [searchOpen, setSearchOpen] = useState(false);
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator === 'undefined' ? true : navigator.onLine,
   );
@@ -50,10 +55,12 @@ export function Layout() {
     };
   }, []);
 
-  // Scroll to top smoothly when navigating between routes
+  // Scroll to top on forward navigation, preserve position on Back (POP)
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'auto' });
-  }, [location.pathname]);
+    if (navType !== 'POP') {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, [location.pathname, navType]);
 
   // Listen for native Android back button fallback when SPA history is empty
   useEffect(() => {
@@ -78,14 +85,45 @@ export function Layout() {
   }, [activeWorld, darkMode]);
 
   const navItems: NavItem[] = [
-    { to: '/', label: 'Home', icon: Home, end: true },
-    { to: '/events', label: 'Events', icon: CalendarDays },
-    { to: '/clubs', label: 'Clubs', icon: Users },
-    { to: '/me', label: 'Me', icon: User },
+    {
+      to: '/',
+      label: 'Home',
+      icon: Home,
+      end: true,
+      activeClass: 'text-[#1b4d3e] dark:text-[#78be9f]',
+      pillClass: 'bg-[#1b4d3e]/12 dark:bg-[#52997c]/22',
+    },
+    {
+      to: '/events',
+      label: 'Events',
+      icon: CalendarDays,
+      activeClass: 'text-[#a33f1e] dark:text-[#eb9472]',
+      pillClass: 'bg-[#b84a27]/12 dark:bg-[#e07b55]/22',
+    },
+    {
+      to: '/clubs',
+      label: 'Clubs',
+      icon: Users,
+      activeClass: 'text-[#1b5251] dark:text-[#7bc0bd]',
+      pillClass: 'bg-[#215e5d]/12 dark:bg-[#5ea8a5]/22',
+    },
+    {
+      to: '/me',
+      label: 'Me',
+      icon: User,
+      activeClass: 'text-[#7a2238] dark:text-[#e18da2]',
+      pillClass: 'bg-[#7a2238]/12 dark:bg-[#c9617a]/22',
+    },
   ];
 
   if (isManager) {
-    navItems.push({ to: '/manage', label: 'Manage', icon: LayoutDashboard });
+    navItems.push({
+      to: '/manage',
+      label: 'Manage',
+      icon: LayoutDashboard,
+      activeClass: 'text-[#966510] dark:text-[#e8c36c]',
+      pillClass: 'bg-[#c2841f]/15 dark:bg-[#e2b04b]/22',
+    });
   }
 
   const hideBottomBar = location.pathname === '/onboarding';
@@ -146,6 +184,22 @@ export function Layout() {
           </div>
 
           <div className="flex items-center gap-0.5">
+            {location.pathname !== '/onboarding' ? (
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                aria-label="Search campus"
+                className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ${
+                  activeWorld
+                    ? 'hover:bg-white/10'
+                    : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
+                }`}
+                style={activeWorld ? { color: activeWorld.textPrimary } : undefined}
+              >
+                <Search className="h-5 w-5" aria-hidden="true" />
+              </button>
+            ) : null}
+
             <button
               type="button"
               onClick={cycleThemeMode}
@@ -271,7 +325,7 @@ export function Layout() {
                       activeWorld
                         ? ''
                         : isActive
-                          ? 'text-blue-700 dark:text-blue-300'
+                          ? item.activeClass
                           : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
                     }`
                   }
@@ -285,7 +339,7 @@ export function Layout() {
                     <>
                       <span
                         className={`inline-flex h-8 w-12 items-center justify-center rounded-full transition-colors ${
-                          isActive && !activeWorld ? 'nav-active-pill' : ''
+                          isActive && !activeWorld ? item.pillClass : ''
                         }`}
                       >
                         <Icon className="h-5 w-5" aria-hidden="true" />
@@ -300,6 +354,7 @@ export function Layout() {
         </nav>
       ) : null}
 
+      <SearchSheet open={searchOpen} onClose={() => setSearchOpen(false)} />
       {/* Notification permission prompt (shown after first join/registration) */}
       {notificationPromptOpen ? (
         <div
