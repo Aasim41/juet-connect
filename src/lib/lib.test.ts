@@ -5,6 +5,7 @@ import { escapeCsvCell } from './csv';
 import { formatIstTimestamp, formatPaise, formatRelativeTime, parseIstDateTimeLocal } from './dates';
 import { normalizeEnrolmentNo, normalizeUtr, suggestEnrolmentFromEmail } from './enrolment';
 import { fitImageDimensions } from './image';
+import { extractNoticeLinks, parseRichText } from './linkify';
 import { evaluateFestTheme } from './theme';
 
 describe('theme contrast checks', () => {
@@ -129,5 +130,19 @@ describe('image compression and API helpers', () => {
     expect(ics).toContain('DTSTART:20270120T113000Z');
     expect(ics).toContain('SUMMARY:Web Dev Session\\, Part 1');
     expect(ics).toContain('END:VCALENDAR');
+  });
+});
+
+describe('notice rich text linkifier', () => {
+  it('detects URLs, emails, and Indian phone numbers safely', () => {
+    const segs = parseRichText('Register at https://forms.gle/abc123 or call 9876543210 or mail help@juetguna.in.');
+    expect(segs.some((s) => s.type === 'url' && s.href === 'https://forms.gle/abc123')).toBe(true);
+    expect(segs.some((s) => s.type === 'phone' && s.href === 'tel:+919876543210')).toBe(true);
+    expect(segs.some((s) => s.type === 'email' && s.href === 'mailto:help@juetguna.in')).toBe(true);
+  });
+
+  it('extracts friendly quick-tap link chips', () => {
+    const chips = extractNoticeLinks('Form: https://forms.gle/xyz and docs: https://github.com/Aasim41/juet-connect');
+    expect(chips.map((c) => c.label)).toEqual(['Google Form', 'GitHub']);
   });
 });

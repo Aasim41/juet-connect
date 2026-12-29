@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
-import { Archive, ArrowRight, CalendarDays, Users } from 'lucide-react';
+import { Archive, ArrowRight, CalendarDays, CheckCheck, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../app/useApp';
+import { ClubLogo } from '../../components/EntityLogo';
 import { EventCard } from '../../components/EventCard';
 import { PostCard } from '../../components/PostCard';
 import { ListStateGuard, StatusBadge } from '../../components/ui/Primitives';
@@ -9,11 +10,25 @@ import { usePageEntrance } from '../../lib/animations';
 import { formatCountdownLabel } from '../../lib/dates';
 
 export function HomePage() {
-  const { editions, events, clubs, posts, registrations, memberships, managedClubIds, currentUser, role, joinClub } =
-    useApp();
+  const {
+    editions,
+    events,
+    clubs,
+    posts,
+    registrations,
+    memberships,
+    managedClubIds,
+    readReceipts,
+    currentUser,
+    role,
+    isHydrating,
+    joinClub,
+    markAllPostsRead,
+  } = useApp();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [nowMs] = useState(() => Date.now());
   const [noticeFilter, setNoticeFilter] = useState<'all' | 'pinned' | 'mine' | 'polls'>('all');
+  const [suggestCategory, setSuggestCategory] = useState<string>('All');
   usePageEntrance(rootRef, [currentUser?.id]);
 
   const featuredEdition =
@@ -47,26 +62,56 @@ export function HomePage() {
         .filter((item): item is NonNullable<typeof item> => Boolean(item))
     : [];
 
-  const visiblePosts = posts
+  const myReadPostIds = new Set(
+    currentUser ? readReceipts.filter((r) => r.userId === currentUser.id).map((r) => r.postId) : [],
+  );
+
+  const allAccessiblePosts = posts.filter((post) => {
+    if (!post.clubId) return false;
+    if (post.deletedAt && role !== 'admin') return false;
+    if (mutedClubIds.has(post.clubId)) return false;
+    if (post.audience === 'members') {
+      if (role === 'admin') return true;
+      if (managedClubIds.includes(post.clubId)) return true;
+      if (!myClubIds.has(post.clubId)) return false;
+    }
+    return true;
+  });
+
+  const unreadByClubId = new Map<string, number>();
+  for (const p of allAccessiblePosts) {
+    if (!p.deletedAt && p.clubId && !myReadPostIds.has(p.id)) {
+      unreadByClubId.set(p.clubId, (unreadByClubId.get(p.clubId) ?? 0) + 1);
+    }
+  }
+
+  const filterCounts = {
+    all: allAccessiblePosts.filter((p) => !p.deletedAt && !myReadPostIds.has(p.id)).length,
+    pinned: allAccessiblePosts.filter((p) => !p.deletedAt && p.isPinned && !myReadPostIds.has(p.id)).length,
+    mine: allAccessiblePosts.filter((p) => !p.deletedAt && p.clubId && myClubIds.has(p.clubId) && !myReadPostIds.has(p.id)).length,
+    polls: allAccessiblePosts.filter((p) => !p.deletedAt && p.poll && !myReadPostIds.has(p.id)).length,
+  };
+
+  const visiblePosts = allAccessiblePosts
     .filter((post) => {
-      if (!post.clubId) return false;
-      if (post.deletedAt && role !== 'admin') return false;
-      if (mutedClubIds.has(post.clubId)) return false;
-      if (post.audience === 'members') {
-        if (role === 'admin') return true;
-        if (managedClubIds.includes(post.clubId)) return true;
-        if (!myClubIds.has(post.clubId)) return false;
-      }
       if (noticeFilter === 'pinned' && !post.isPinned) return false;
-      if (noticeFilter === 'mine' && !myClubIds.has(post.clubId)) return false;
+      if (noticeFilter === 'mine' && (!post.clubId || !myClubIds.has(post.clubId))) return false;
       if (noticeFilter === 'polls' && !post.poll) return false;
       return true;
     })
     .sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)) || b.createdAt.localeCompare(a.createdAt));
 
-  const suggestedClubs = clubs
-    .filter((c) => c.isActive && !myClubIds.has(c.id))
-    .slice(0, 4);
+  const visibleUnreadIds = currentUser
+    ? visiblePosts.filter((p) => !p.deletedAt && !myReadPostIds.has(p.id)).map((p) => p.id)
+    : [];
+
+  const myClubsList = clubs.filter((c) => c.isActive && myClubIds.has(c.id));
+
+  const unjoinedClubs = clubs.filter((c) => c.isActive && !myClubIds.has(c.id));
+  const suggestCategories = ['All', ...Array.from(new Set(unjoinedClubs.map((c) => c.category)))];
+  const suggestedClubs = unjoinedClubs
+    .filter((c) => suggestCategory === 'All' || c.category === suggestCategory)
+    .slice(0, 6);
 
   const firstName = currentUser?.fullName?.split(' ')[0] ?? null;
 
@@ -157,6 +202,52 @@ export function HomePage() {
         </Link>
       </section>
 
+      {/* Horizontal quick-jump strip of user's joined clubs with unread dots */}
+      {myClubsList.length > 0 ? (
+        <section aria-label="Your clubs" className="space-y-2" data-anim="card">
+          <div className="flex items-center justify-between">
+            <p className="type-overline text-[#1b4d3e] dark:text-[#78be9f]">Your clubs</p>
+            <Link to="/clubs" className="font-ui text-xs font-semibold text-[#1b4d3e] hover:underline dark:text-[#78be9f]">
+              Manage
+            </Link>
+          </div>
+          <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1">
+            {myClubsList.map((club) => {
+              const unread = unreadByClubId.get(club.id) ?? 0;
+              return (
+                <Link
+                  key={club.id}
+                  to={`/clubs/${club.slug}`}
+                  className="group flex w-16 shrink-0 flex-col items-center gap-1.5 text-center"
+                >
+                  <span className="relative rounded-2xl p-0.5 transition-transform group-hover:scale-105 group-active:scale-95">
+                    <ClubLogo
+                      slug={club.slug}
+                      name={club.name}
+                      logoText={club.logoText}
+                      logoColor={club.logoColor}
+                      logoUrl={club.logoUrl}
+                      size={52}
+                    />
+                    {unread > 0 ? (
+                      <span
+                        aria-label={`${unread} unread`}
+                        className="absolute -right-0.5 -top-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full border-2 border-[#f7f3ea] bg-[#b84a27] px-1 text-[9px] font-bold text-white dark:border-[#14110f]"
+                      >
+                        {unread}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="line-clamp-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+                    {club.name.replace(/^CSI\s+|^JYC\s+/i, '')}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
       {/* Registered events */}
       {currentUser && myRegisteredItems.length > 0 ? (
         <section aria-labelledby="registered-heading" className="space-y-4" data-anim="card">
@@ -210,55 +301,100 @@ export function HomePage() {
           </Link>
         </div>
 
-        {/* Notice quick filters */}
-        <div className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5">
-          {(
-            [
-              { id: 'all', label: 'All' },
-              { id: 'pinned', label: 'Pinned' },
-              { id: 'mine', label: 'My clubs' },
-              { id: 'polls', label: 'Polls' },
-            ] as const
-          ).map((item) => (
+        {/* Notice quick filters with unread counts + Mark all read */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5">
+            {(
+              [
+                { id: 'all', label: 'All' },
+                { id: 'pinned', label: 'Pinned' },
+                { id: 'mine', label: 'My clubs' },
+                { id: 'polls', label: 'Polls' },
+              ] as const
+            ).map((item) => {
+              const unreadCount = currentUser ? filterCounts[item.id] : 0;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setNoticeFilter(item.id)}
+                  className={`font-ui inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors ${
+                    noticeFilter === item.id
+                      ? 'border-[#1b4d3e] bg-[#1b4d3e] text-white dark:border-[#52997c] dark:bg-[#3f8468]'
+                      : 'glass-surface border text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  <span>{item.label}</span>
+                  {unreadCount > 0 ? (
+                    <span
+                      className={`font-mono-tech inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold ${
+                        noticeFilter === item.id
+                          ? 'bg-white/25 text-white'
+                          : 'bg-[#b84a27] text-white'
+                      }`}
+                    >
+                      {unreadCount}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+
+          {visibleUnreadIds.length > 0 ? (
             <button
-              key={item.id}
               type="button"
-              onClick={() => setNoticeFilter(item.id)}
-              className={`font-ui min-h-8 shrink-0 rounded-full border px-3 text-xs font-semibold transition-colors ${
-                noticeFilter === item.id
-                  ? 'border-[#1b4d3e] bg-[#1b4d3e] text-white dark:border-[#52997c] dark:bg-[#3f8468]'
-                  : 'glass-surface border text-slate-700 dark:text-slate-200'
-              }`}
+              onClick={() => markAllPostsRead(visibleUnreadIds)}
+              className="font-ui inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full bg-[#dfece5] px-3 text-[11px] font-semibold text-[#143d30] hover:opacity-90 dark:bg-[#19332a] dark:text-[#b4decb]"
             >
-              {item.label}
+              <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              Mark all read
             </button>
-          ))}
+          ) : null}
         </div>
 
         <ListStateGuard
-          state="ready"
+          state={isHydrating && visiblePosts.length === 0 ? 'loading' : 'ready'}
           isEmpty={visiblePosts.length === 0}
           emptyTitle={noticeFilter === 'all' ? 'No notices yet' : `No ${noticeFilter} notices`}
           emptyBody={
             suggestedClubs.length > 0
-              ? 'Join a few clubs below to receive their updates and polls here.'
+              ? 'Filter by interest and join clubs below to receive their updates and polls here.'
               : 'Club announcements and polls will appear here as soon as they are posted.'
           }
           emptyAction={
             <div className="space-y-3">
-              {suggestedClubs.length > 0 && currentUser ? (
-                <div className="flex flex-wrap justify-center gap-1.5">
-                  {suggestedClubs.map((club) => (
-                    <button
-                      key={club.id}
-                      type="button"
-                      onClick={() => joinClub(club.id)}
-                      className="font-ui min-h-9 rounded-full border border-[#215e5d]/30 bg-[#d9ebe9] px-3 text-xs font-semibold text-[#143d3c] hover:opacity-90 dark:border-[#5ea8a5]/35 dark:bg-[#173332] dark:text-[#b2e0dd]"
-                    >
-                      + {club.name}
-                    </button>
-                  ))}
-                </div>
+              {unjoinedClubs.length > 0 && currentUser ? (
+                <>
+                  <div className="no-scrollbar flex flex-wrap justify-center gap-1">
+                    {suggestCategories.map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setSuggestCategory(cat)}
+                        className={`font-ui min-h-7 rounded-full px-2.5 text-[11px] font-semibold transition-colors ${
+                          suggestCategory === cat
+                            ? 'bg-[#1b4d3e] text-white dark:bg-[#3f8468]'
+                            : 'bg-slate-200/70 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap justify-center gap-1.5">
+                    {suggestedClubs.map((club) => (
+                      <button
+                        key={club.id}
+                        type="button"
+                        onClick={() => joinClub(club.id)}
+                        className="font-ui min-h-9 rounded-full border border-[#215e5d]/30 bg-[#d9ebe9] px-3 text-xs font-semibold text-[#143d3c] hover:opacity-90 dark:border-[#5ea8a5]/35 dark:bg-[#173332] dark:text-[#b2e0dd]"
+                      >
+                        + {club.name}
+                      </button>
+                    ))}
+                  </div>
+                </>
               ) : null}
               <Link
                 to="/clubs"

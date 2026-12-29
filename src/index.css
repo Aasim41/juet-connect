@@ -152,6 +152,35 @@
   }
 }
 
+/* Smooth CSS accordion & reduced-motion safety */
+.accordion-shell {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+}
+.accordion-shell[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.accordion-inner {
+  overflow: hidden;
+}
+
+.nav-pill-active {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .accordion-shell,
+  .nav-pill-active,
+  .card-interactive,
+  .skeleton-shimmer {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 /* ---------------------------------------------------------------------------
  * Modular Type Scale & Editorial Hierarchy Utilities
  * --------------------------------------------------------------------------- */

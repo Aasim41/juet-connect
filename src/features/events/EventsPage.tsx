@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Archive, Calendar, MapPin } from 'lucide-react';
+import { Archive, Calendar, LayoutGrid, List, MapPin } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../app/useApp';
 import { FestLogo } from '../../components/EntityLogo';
@@ -11,9 +11,10 @@ import { getHostAccent } from '../../lib/categoryColors';
 import { getFestWorldPalette } from '../../lib/festWorld';
 
 export function EventsPage() {
-  const { editions, events } = useApp();
+  const { editions, events, isHydrating } = useApp();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [nowMs] = useState(() => Date.now());
+  const [viewMode, setViewMode] = useState<'cards' | 'agenda'>('cards');
   usePageEntrance(rootRef, []);
   const activeEditions = editions
     .filter((ed) => ed.status === 'published')
@@ -29,9 +30,63 @@ export function EventsPage() {
     )
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 
+  // Combine fests and standalone events into chronological monthly agenda groups
+  const agendaGroups = (() => {
+    const items: Array<{
+      id: string;
+      sortDate: string;
+      dayLabel: string;
+      monthLabel: string;
+      title: string;
+      sub: string;
+      venue: string;
+      kindLabel: string;
+      to: string;
+      accentClass: string;
+    }> = [];
+    for (const ed of activeEditions) {
+      const dt = new Date(`${ed.startsOn}T00:00:00+05:30`);
+      items.push({
+        id: ed.id,
+        sortDate: ed.startsOn,
+        dayLabel: Number.isNaN(dt.getTime()) ? 'TBD' : dt.toLocaleDateString('en-IN', { day: '2-digit' }),
+        monthLabel: Number.isNaN(dt.getTime()) ? 'Upcoming' : dt.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }),
+        title: `${ed.festName} ${ed.year}`,
+        sub: ed.themeName,
+        venue: ed.venue,
+        kindLabel: 'Fest',
+        to: `/fests/${ed.festSlug}/${ed.year}`,
+        accentClass: 'bg-[#b84a27] text-white',
+      });
+    }
+    for (const ev of standaloneEvents) {
+      const dt = new Date(ev.startsAt);
+      items.push({
+        id: ev.id,
+        sortDate: ev.startsAt,
+        dayLabel: Number.isNaN(dt.getTime()) ? 'TBD' : dt.toLocaleDateString('en-IN', { day: '2-digit' }),
+        monthLabel: Number.isNaN(dt.getTime()) ? 'Upcoming' : dt.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }),
+        title: ev.title,
+        sub: ev.hostName,
+        venue: ev.venue,
+        kindLabel: 'Event',
+        to: `/events/${ev.id}`,
+        accentClass: 'bg-[#1b4d3e] text-white',
+      });
+    }
+    items.sort((a, b) => a.sortDate.localeCompare(b.sortDate));
+    const map = new Map<string, typeof items>();
+    for (const item of items) {
+      const list = map.get(item.monthLabel) ?? [];
+      list.push(item);
+      map.set(item.monthLabel, list);
+    }
+    return Array.from(map.entries());
+  })();
+
   return (
     <div ref={rootRef} className="space-y-6">
-      <div data-anim="header">
+      <div data-anim="header" className="space-y-3">
         <PageHeader
           overline="Campus calendar"
           title="Events"
@@ -46,22 +101,90 @@ export function EventsPage() {
             </Link>
           }
         />
+
+        <div className="inline-flex rounded-full border border-slate-300/70 bg-white/70 p-0.5 dark:border-slate-700/70 dark:bg-slate-900/70" role="tablist" aria-label="View mode">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === 'cards'}
+            onClick={() => setViewMode('cards')}
+            className={`font-ui inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors ${
+              viewMode === 'cards'
+                ? 'bg-[#1b4d3e] text-white dark:bg-[#3f8468]'
+                : 'text-slate-600 dark:text-slate-300'
+            }`}
+          >
+            <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+            Cards
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === 'agenda'}
+            onClick={() => setViewMode('agenda')}
+            className={`font-ui inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors ${
+              viewMode === 'agenda'
+                ? 'bg-[#1b4d3e] text-white dark:bg-[#3f8468]'
+                : 'text-slate-600 dark:text-slate-300'
+            }`}
+          >
+            <List className="h-3.5 w-3.5" aria-hidden="true" />
+            Agenda
+          </button>
+        </div>
       </div>
 
       <ListStateGuard
-        state="ready"
+        state={isHydrating && activeEditions.length === 0 && standaloneEvents.length === 0 ? 'loading' : 'ready'}
         isEmpty={activeEditions.length === 0 && standaloneEvents.length === 0}
         emptyTitle="No fests or flagship events yet"
         emptyBody="Check the archive for past editions or check back soon."
         emptyAction={
           <Link
             to="/archive"
-            className="inline-flex min-h-9 items-center rounded-xl bg-blue-700 px-3.5 text-sm font-semibold text-white"
+            className="btn-forest inline-flex min-h-10 items-center rounded-xl px-4 text-sm font-semibold text-white"
           >
             Open Archive
           </Link>
         }
       >
+        {viewMode === 'agenda' ? (
+          <div className="space-y-6">
+            {agendaGroups.map(([month, items]) => (
+              <section key={month} className="space-y-2.5">
+                <h2 className="type-overline border-b border-slate-200/80 pb-1.5 text-[#1b4d3e] dark:border-slate-800 dark:text-[#78be9f]">
+                  {month}
+                </h2>
+                <div className="space-y-2.5">
+                  {items.map((item) => (
+                    <Link
+                      key={item.id}
+                      to={item.to}
+                      className="card-interactive glass-surface flex items-center gap-3.5 rounded-2xl border p-3.5 shadow-xs"
+                    >
+                      <div className={`flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl ${item.accentClass}`}>
+                        <span className="font-mono-tech text-base font-bold leading-none">{item.dayLabel}</span>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-50">
+                            {item.title}
+                          </p>
+                          <span className="rounded-full bg-slate-200/80 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                            {item.kindLabel}
+                          </span>
+                        </div>
+                        <p className="truncate text-xs text-slate-600 dark:text-slate-400">
+                          {item.sub} • {item.venue}
+                        </p>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        ) : (
         <div className="space-y-6">
           {activeEditions.length > 0 ? (
             <section className="space-y-4">
@@ -90,6 +213,8 @@ export function EventsPage() {
                         <img
                           src={world.heroImage}
                           alt=""
+                          loading="lazy"
+                          decoding="async"
                           className="absolute inset-0 h-full w-full object-cover object-center"
                         />
                       ) : null}
@@ -230,6 +355,7 @@ export function EventsPage() {
             </section>
           ) : null}
         </div>
+        )}
       </ListStateGuard>
 
       <Card className="flex items-center justify-between gap-3 border-[#215e5d]/25 bg-[#d9ebe9]/70 dark:border-[#5ea8a5]/30 dark:bg-[#152e2d]/70">

@@ -28,6 +28,11 @@ import type {
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
 export interface AppContextValue {
   role: UserRole;
   currentUser: Profile | null;
@@ -36,8 +41,10 @@ export interface AppContextValue {
   setThemeMode: (mode: ThemeMode) => void;
   cycleThemeMode: () => void;
   toast: string | null;
-  showToast: (message: string) => void;
+  toastAction: ToastAction | null;
+  showToast: (message: string, action?: ToastAction) => void;
   clearToast: () => void;
+  isHydrating: boolean;
   notificationPromptOpen: boolean;
   dismissNotificationPrompt: (enabled: boolean) => void;
   clubs: Club[];
@@ -113,6 +120,7 @@ export interface AppContextValue {
   addReply: (postId: string, body: string) => void;
   deleteReply: (replyId: string) => void;
   markPostRead: (postId: string) => void;
+  markAllPostsRead: (postIds: string[]) => void;
   createEvent: (params: {
     clubId: string | null;
     editionId: string | null;

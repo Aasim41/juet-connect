@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AppContext } from './useApp';
-import type { AppContextValue, ThemeMode } from './useApp';
+import type { AppContextValue, ThemeMode, ToastAction } from './useApp';
 import {
   INITIAL_AUDIT_LOG,
   INITIAL_CLUBS,
@@ -144,6 +144,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   });
   const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(getSystemDark);
   const [toast, setToast] = useState<string | null>(null);
+  const [toastAction, setToastAction] = useState<ToastAction | null>(null);
+  const [isHydrating, setIsHydrating] = useState<boolean>(() => backendApi.isReady);
   const [hasSeenNotifPrompt, setHasSeenNotifPrompt] = useState(false);
   const [notificationPromptOpen, setNotificationPromptOpen] = useState(false);
 
@@ -395,6 +397,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
       } finally {
         syncingRef.current = false;
+        setIsHydrating(false);
       }
     },
     [clubs, editions, fests],
@@ -529,16 +532,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), 3200);
+    const timer = window.setTimeout(() => {
+      setToast(null);
+      setToastAction(null);
+    }, toastAction ? 5200 : 3200);
     return () => window.clearTimeout(timer);
-  }, [toast]);
+  }, [toast, toastAction]);
 
-  const showToast = useCallback((message: string) => {
+  const showToast = useCallback((message: string, action?: ToastAction) => {
     setToast(message);
+    setToastAction(action ?? null);
   }, []);
 
   const clearToast = useCallback(() => {
     setToast(null);
+    setToastAction(null);
   }, []);
 
   const setThemeMode = useCallback((mode: ThemeMode) => {
@@ -1342,6 +1350,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const votePoll = useCallback(
     (postId: string, optionIndex: number) => {
       if (!currentUser) return;
+      const previousChoice = posts.find((p) => p.id === postId)?.poll?.votes[currentUser.id];
       setPosts((prev) =>
         prev.map((p) => {
           if (p.id !== postId || !p.poll) return p;
@@ -1360,12 +1369,41 @@ export function AppProvider({ children }: { children: ReactNode }) {
       );
       if (backendApi.isReady && supabaseUserId) {
         void backendApi.votePoll(postId, supabaseUserId, optionIndex).then(({ error }) => {
-          if (error) showToast(error.message);
+          if (error) {
+            setPosts((prev) =>
+              prev.map((p) => {
+                if (p.id !== postId || !p.poll) return p;
+                const nextVotes =
+                  previousChoice === undefined
+                    ? Object.fromEntries(Object.entries(p.poll.votes).filter(([k]) => k !== currentUser.id))
+                    : { ...p.poll.votes, [currentUser.id]: previousChoice };
+                return { ...p, poll: { ...p.poll, votes: nextVotes } };
+              }),
+            );
+            showToast('Vote not saved. Try again?', {
+              label: 'Retry',
+              onClick: () => {
+                void backendApi.votePoll(postId, supabaseUserId, optionIndex).then(({ error: retryErr }) => {
+                  if (!retryErr) {
+                    setPosts((prev) =>
+                      prev.map((p) =>
+                        p.id === postId && p.poll
+                          ? { ...p, poll: { ...p.poll, votes: { ...p.poll.votes, [currentUser.id]: optionIndex } } }
+                          : p,
+                      ),
+                    );
+                  } else {
+                    showToast('Still offline — try again later.');
+                  }
+                });
+              },
+            });
+          }
         });
       }
       triggerHaptic('light');
     },
-    [currentUser, showToast, supabaseUserId],
+    [currentUser, posts, showToast, supabaseUserId],
   );
 
   const remindUnread = useCallback(
@@ -1547,10 +1585,78 @@ export function AppProvider({ children }: { children: ReactNode }) {
       });
       if (backendApi.isReady && supabaseUserId) {
         void backendApi.markPostRead(postId, supabaseUserId).then(({ error }) => {
-          if (error) showToast(error.message);
+          if (error) {
+            setReadReceipts((prev) =>
+              prev.filter((r) => !(r.postId === postId && r.userId === currentUser.id)),
+            );
+            showToast('Could not mark read.', {
+              label: 'Retry',
+              onClick: () => {
+                void backendApi.markPostRead(postId, supabaseUserId).then(({ error: retryErr }) => {
+                  if (!retryErr) {
+                    setReadReceipts((prev) =>
+                      prev.some((r) => r.postId === postId && r.userId === currentUser.id)
+                        ? prev
+                        : [
+                            ...prev,
+                            {
+                              postId,
+                              userId: currentUser.id,
+                              userName: currentUser.fullName || currentUser.enrolmentNo || 'Student',
+                              readAt: new Date().toISOString(),
+                            },
+                          ],
+                    );
+                  } else {
+                    showToast('Still offline — try again later.');
+                  }
+                });
+              },
+            });
+          }
         });
       }
       showToast('Marked as read.');
+    },
+    [currentUser, showToast, supabaseUserId],
+  );
+
+  const markAllPostsRead = useCallback(
+    (postIds: string[]) => {
+      if (!currentUser || postIds.length === 0) return;
+      const now = new Date().toISOString();
+      const targetSet = new Set(postIds);
+      const addedIds: string[] = [];
+      setReadReceipts((prev) => {
+        const existing = new Set(
+          prev.filter((r) => r.userId === currentUser.id).map((r) => r.postId),
+        );
+        const additions: PostReadReceipt[] = [];
+        for (const id of targetSet) {
+          if (!existing.has(id)) {
+            addedIds.push(id);
+            additions.push({
+              postId: id,
+              userId: currentUser.id,
+              userName: currentUser.fullName || currentUser.enrolmentNo || 'Student',
+              readAt: now,
+            });
+          }
+        }
+        return additions.length > 0 ? [...prev, ...additions] : prev;
+      });
+      if (addedIds.length === 0) return;
+      if (backendApi.isReady && supabaseUserId) {
+        void Promise.all(addedIds.map((id) => backendApi.markPostRead(id, supabaseUserId))).then(
+          (results) => {
+            if (results.some((r) => r.error)) {
+              showToast('Some read receipts failed to sync.');
+            }
+          },
+        );
+      }
+      triggerHaptic('success');
+      showToast(`Marked ${addedIds.length} ${addedIds.length === 1 ? 'notice' : 'notices'} as read.`);
     },
     [currentUser, showToast, supabaseUserId],
   );
@@ -1804,8 +1910,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setThemeMode,
     cycleThemeMode,
     toast,
+    toastAction,
     showToast,
     clearToast,
+    isHydrating,
     notificationPromptOpen,
     dismissNotificationPrompt,
     clubs,
@@ -1852,6 +1960,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     addReply,
     deleteReply,
     markPostRead,
+    markAllPostsRead,
     createEvent,
     cancelEvent,
     updateEditionTheme,

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Bell, CalendarDays, Compass, Home, LayoutDashboard, Monitor, Moon, Search, Sun, User, Users, WifiOff, X } from 'lucide-react';
+import { ArrowLeft, Bell, CalendarDays, Compass, Download, Home, LayoutDashboard, Monitor, Moon, Search, Sun, User, Users, WifiOff, X } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { useApp } from './useApp';
 import { AppLogo } from '../components/EntityLogo';
@@ -18,6 +18,13 @@ interface NavItem {
   pillClass: string;
 }
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
+const PWA_DISMISS_KEY = 'juet-connect-pwa-dismissed';
+
 export function Layout() {
   const {
     isManager,
@@ -26,10 +33,13 @@ export function Layout() {
     darkMode,
     cycleThemeMode,
     toast,
+    toastAction,
     clearToast,
     notificationPromptOpen,
     dismissNotificationPrompt,
     refreshData,
+    clubs,
+    editions,
   } = useApp();
   const location = useLocation();
   const navigate = useNavigate();
@@ -39,10 +49,70 @@ export function Layout() {
   const activeWorld = resolveActivePageWorld(location.pathname);
   const isHome = location.pathname === '/';
   const [searchOpen, setSearchOpen] = useState(false);
+  const [scrolledDeep, setScrolledDeep] = useState(false);
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [pwaDismissed, setPwaDismissed] = useState(() => {
+    try {
+      return localStorage.getItem(PWA_DISMISS_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator === 'undefined' ? true : navigator.onLine,
   );
   useToastMotion(toastRef, toastVisible);
+
+  // Track scroll depth to show contextual club/fest title inside the sticky top bar
+  useEffect(() => {
+    const onScroll = () => setScrolledDeep(window.scrollY > 88);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [location.pathname]);
+
+  // Capture web PWA install prompt
+  useEffect(() => {
+    const onBeforeInstall = (event: Event) => {
+      event.preventDefault();
+      setDeferredPrompt(event as BeforeInstallPromptEvent);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+  }, []);
+
+  const handleInstallPwa = () => {
+    if (!deferredPrompt) return;
+    void deferredPrompt.prompt().then(() => {
+      setDeferredPrompt(null);
+      setPwaDismissed(true);
+    });
+  };
+
+  const dismissPwa = () => {
+    setPwaDismissed(true);
+    try {
+      localStorage.setItem(PWA_DISMISS_KEY, '1');
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  // Resolve contextual title when scrolled deep into a club or fest page
+  const contextTitle = (() => {
+    if (!scrolledDeep) return null;
+    const clubMatch = location.pathname.match(/^\/clubs\/([^/]+)$/);
+    if (clubMatch) {
+      const club = clubs.find((c) => c.slug === clubMatch[1]);
+      return club ? { title: club.name, sub: club.parentBody ?? 'Club / Wing' } : null;
+    }
+    const festMatch = location.pathname.match(/^\/fests\/([^/]+)\/(\d+)$/);
+    if (festMatch) {
+      const ed = editions.find((e) => e.festSlug === festMatch[1] && String(e.year) === festMatch[2]);
+      return ed ? { title: `${ed.festName} ${ed.year}`, sub: ed.themeName } : null;
+    }
+    return null;
+  })();
 
   useEffect(() => {
     const goOnline = () => setIsOnline(true);
@@ -148,7 +218,7 @@ export function Layout() {
             : undefined
         }
       >
-        <div className="mx-auto flex h-16 max-w-3xl items-center justify-between gap-2 px-4">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-2 px-4">
           <div className="flex min-w-0 items-center gap-1.5">
             {!isHome ? (
               <button
@@ -169,7 +239,7 @@ export function Layout() {
               <AppLogo size={32} />
               <span className="min-w-0 leading-tight">
                 <span className="font-editorial block truncate text-base font-bold leading-none tracking-tight sm:text-lg">
-                  JUET Connect
+                  {contextTitle ? contextTitle.title : 'JUET Connect'}
                 </span>
                 <span
                   className={`font-ui mt-0.5 block truncate text-[10px] font-medium uppercase tracking-wider ${
@@ -177,7 +247,7 @@ export function Layout() {
                   }`}
                   style={activeWorld ? { color: activeWorld.textMuted } : undefined}
                 >
-                  Campus Hub
+                  {contextTitle ? contextTitle.sub : 'Campus Hub'}
                 </span>
               </span>
             </Link>
@@ -255,16 +325,95 @@ export function Layout() {
         </div>
       ) : null}
 
-      {/* Main content on 8pt grid with pull-to-refresh */}
+      {/* Web PWA Install banner (shown only when installable & not dismissed) */}
+      {deferredPrompt && !pwaDismissed && !hideBottomBar ? (
+        <div className="border-b border-[#1b4d3e]/20 bg-[#dfece5]/90 px-4 py-2 dark:border-[#52997c]/30 dark:bg-[#19332a]/90">
+          <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 text-xs">
+            <span className="font-semibold text-[#143d30] dark:text-[#b4decb]">
+              Install JUET Connect on your home screen for faster access.
+            </span>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleInstallPwa}
+                className="font-ui inline-flex min-h-8 items-center gap-1 rounded-full bg-[#1b4d3e] px-3 text-[11px] font-bold text-white hover:opacity-90"
+              >
+                <Download className="h-3 w-3" aria-hidden="true" />
+                Install
+              </button>
+              <button
+                type="button"
+                onClick={dismissPwa}
+                aria-label="Dismiss install banner"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#143d30] hover:bg-black/10 dark:text-[#b4decb]"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Main layout: single column on mobile, sidebar rail + fluid content on desktop (lg:) */}
       <PullToRefresh onRefresh={refreshData}>
-        <main className="mx-auto w-full max-w-3xl px-4 pb-8 pt-4 sm:pt-6">
-          <Outlet />
-        </main>
+        <div className="mx-auto flex w-full max-w-5xl gap-6 px-4 pb-8 pt-4 sm:pt-6">
+          {!hideBottomBar ? (
+            <aside
+              aria-label="Desktop navigation"
+              className="hidden w-52 shrink-0 lg:block"
+            >
+              <div className="sticky top-24 space-y-1.5">
+                {navItems.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={item.end}
+                      className={({ isActive }) =>
+                        `font-ui flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-sm font-semibold transition-all ${
+                          activeWorld
+                            ? 'hover:bg-white/10'
+                            : isActive
+                              ? `${item.pillClass} ${item.activeClass} shadow-xs`
+                              : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100'
+                        }`
+                      }
+                      style={({ isActive }) =>
+                        activeWorld
+                          ? {
+                              color: isActive ? activeWorld.accent : activeWorld.textMuted,
+                              backgroundColor: isActive ? 'rgba(255,255,255,0.08)' : undefined,
+                            }
+                          : undefined
+                      }
+                    >
+                      <Icon className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </NavLink>
+                  );
+                })}
+                <Link
+                  to="/archive"
+                  className="font-ui mt-3 flex min-h-10 items-center gap-3 rounded-xl border border-slate-200/70 px-3.5 text-xs font-semibold text-slate-600 hover:bg-slate-100/80 dark:border-slate-800 dark:text-slate-400 dark:hover:bg-slate-800/60"
+                >
+                  <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Fest archive</span>
+                </Link>
+              </div>
+            </aside>
+          ) : null}
+          <main className="min-w-0 flex-1">
+            <Outlet />
+          </main>
+        </div>
       </PullToRefresh>
 
-      {/* Footer (96px bottom clearance above glass bottom navbar) */}
+      {/* Footer (96px bottom clearance above mobile glass bottom navbar) */}
       <footer
-        className={`mx-auto max-w-3xl border-t px-4 pt-6 type-caption ${hideBottomBar ? 'pb-8' : 'pb-24'} ${
+        className={`mx-auto max-w-5xl border-t px-4 pt-6 type-caption ${
+          hideBottomBar ? 'pb-8' : 'pb-24 lg:pb-10'
+        } ${
           activeWorld ? '' : 'border-slate-200/80 text-slate-500 dark:border-slate-800/80 dark:text-slate-400'
         }`}
         style={
@@ -295,11 +444,11 @@ export function Layout() {
         </div>
       </footer>
 
-      {/* Layered glass bottom navigation bar on 8pt grid (min-h-16 = 64px) */}
+      {/* Layered glass bottom navigation bar on mobile (hidden on lg: where sidebar rail renders) */}
       {!hideBottomBar ? (
         <nav
           aria-label="Main navigation"
-          className={`safe-bottom fixed inset-x-0 bottom-0 z-30 border-t transition-colors duration-300 ${
+          className={`safe-bottom fixed inset-x-0 bottom-0 z-30 border-t transition-colors duration-300 lg:hidden ${
             activeWorld ? 'backdrop-blur' : 'glass-chrome'
           }`}
           style={
@@ -338,8 +487,8 @@ export function Layout() {
                   {({ isActive }) => (
                     <>
                       <span
-                        className={`inline-flex h-8 w-12 items-center justify-center rounded-full transition-colors ${
-                          isActive && !activeWorld ? item.pillClass : ''
+                        className={`nav-pill-active inline-flex h-8 w-12 items-center justify-center rounded-full ${
+                          isActive && !activeWorld ? `${item.pillClass} scale-105` : 'scale-95'
                         }`}
                       >
                         <Icon className="h-5 w-5" aria-hidden="true" />
@@ -390,6 +539,19 @@ export function Layout() {
             className="pointer-events-auto flex max-w-md items-center gap-3 rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-xl dark:bg-slate-100 dark:text-slate-900"
           >
             <span>{toast}</span>
+            {toastAction ? (
+              <button
+                type="button"
+                onClick={() => {
+                  const fn = toastAction.onClick;
+                  clearToast();
+                  fn();
+                }}
+                className="font-ui shrink-0 rounded-lg bg-[#f5d590] px-2.5 py-1 text-xs font-bold text-[#2c1c05] hover:opacity-90"
+              >
+                {toastAction.label}
+              </button>
+            ) : null}
             <button
               type="button"
               onClick={clearToast}
