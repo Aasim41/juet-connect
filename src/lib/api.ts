@@ -1,5 +1,17 @@
+import { Capacitor } from '@capacitor/core';
 import { isSupabaseConfigured, supabase } from './supabase';
 import type { EventKind, PostAudience } from './types';
+
+interface JuetNativeBridge {
+  openExternal?: (url: string) => void;
+  consumePendingOAuthUrl?: () => string;
+}
+
+function getNativeBridge(): JuetNativeBridge | undefined {
+  return (window as unknown as { JuetNative?: JuetNativeBridge }).JuetNative;
+}
+
+export const NATIVE_OAUTH_REDIRECT = 'in.juetconnect.app://auth/callback';
 
 function requireClient() {
   if (!isSupabaseConfigured || !supabase) {
@@ -14,6 +26,25 @@ export const backendApi = {
   // Auth
   async signInWithGoogle(redirectTo?: string) {
     const client = requireClient();
+    const isNative = Capacitor.isNativePlatform();
+    if (isNative) {
+      const res = await client.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: NATIVE_OAUTH_REDIRECT,
+          skipBrowserRedirect: true,
+        },
+      });
+      if (!res.error && res.data?.url) {
+        const bridge = getNativeBridge();
+        if (bridge?.openExternal) {
+          bridge.openExternal(res.data.url);
+        } else {
+          window.open(res.data.url, '_system');
+        }
+      }
+      return res;
+    }
     return client.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: redirectTo ?? window.location.origin },

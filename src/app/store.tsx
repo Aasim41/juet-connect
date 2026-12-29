@@ -403,19 +403,65 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [clubs, editions, fests],
   );
 
-  // Attach Supabase Auth session listener & hydrate on mount
+  // Attach Supabase Auth session listener, native deep-link OAuth handler & hydrate on mount
   useEffect(() => {
     if (!backendApi.isReady || !supabase) return;
+    const client = supabase;
     let active = true;
 
-    void supabase.auth.getSession().then(({ data }) => {
+    const handleOAuthCallbackUrl = async (rawUrl: string) => {
+      if (!rawUrl || !rawUrl.startsWith('in.juetconnect.app://')) return;
+      try {
+        const queryPart = rawUrl.split('?')[1]?.split('#')[0] ?? '';
+        const hashPart = rawUrl.split('#')[1] ?? '';
+        const queryParams = new URLSearchParams(queryPart);
+        const hashParams = new URLSearchParams(hashPart);
+        const code = queryParams.get('code');
+        const accessToken = hashParams.get('access_token');
+        const refreshToken = hashParams.get('refresh_token');
+
+        if (code) {
+          const { error } = await client.auth.exchangeCodeForSession(code);
+          if (error && active) setToast(`Sign-in failed: ${error.message}`);
+        } else if (accessToken && refreshToken) {
+          const { error } = await client.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken,
+          });
+          if (error && active) setToast(`Sign-in failed: ${error.message}`);
+        }
+      } catch {
+        if (active) setToast('Could not complete Google sign-in.');
+      }
+    };
+
+    const onOAuthEvent = (event: Event) => {
+      const detail = (event as CustomEvent<string>).detail;
+      if (typeof detail === 'string') {
+        void handleOAuthCallbackUrl(detail);
+      }
+    };
+    window.addEventListener('juet-oauth-callback', onOAuthEvent);
+
+    // Handle cold-start deep link saved by MainActivity before React mounted
+    const win = window as unknown as {
+      __pendingJuetOAuthUrl?: string;
+      JuetNative?: { consumePendingOAuthUrl?: () => string };
+    };
+    const pendingFromNative = win.JuetNative?.consumePendingOAuthUrl?.() || win.__pendingJuetOAuthUrl || '';
+    if (pendingFromNative) {
+      win.__pendingJuetOAuthUrl = undefined;
+      void handleOAuthCallbackUrl(pendingFromNative);
+    }
+
+    void client.auth.getSession().then(({ data }) => {
       if (!active) return;
       const uid = data.session?.user.id ?? null;
       setSupabaseUserId(uid);
       void hydrateFromSupabase(uid, false);
     });
 
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: sub } = client.auth.onAuthStateChange((_event, session) => {
       if (!active) return;
       const uid = session?.user.id ?? null;
       setSupabaseUserId(uid);
@@ -424,6 +470,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     return () => {
       active = false;
+      window.removeEventListener('juet-oauth-callback', onOAuthEvent);
       sub.subscription.unsubscribe();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
