@@ -100,8 +100,8 @@ Deno.serve(async (req: Request) => {
   const supabase = createClient(supabaseUrl, serviceRoleKey);
 
   // Claim a batch of unsent notifications safely using a lease (FOR UPDATE SKIP LOCKED)
-  const { data: rows, error: claimErr } = await supabase.rpc('claim_notifications', {
-    batch_size: 50,
+  const { data: rows, error: claimErr } = await supabase.rpc('claim_pending_notifications', {
+    p_limit: 50,
   });
   if (claimErr) {
     return new Response(JSON.stringify({ error: claimErr.message }), { status: 500 });

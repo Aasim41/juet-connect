@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AppContext } from './useApp';
 import type { AppContextValue, ThemeMode } from './useApp';
@@ -20,6 +20,41 @@ import {
   INITIAL_TEAMS,
 } from '../lib/mockData';
 import { normalizeEnrolmentNo, normalizeUtr, suggestEnrolmentFromEmail } from '../lib/enrolment';
+import {
+  mapDbAudit,
+  mapDbClub,
+  mapDbClubMember,
+  mapDbEdition,
+  mapDbEvent,
+  mapDbFest,
+  mapDbNotification,
+  mapDbPost,
+  mapDbProfile,
+  mapDbReadReceipt,
+  mapDbRegistration,
+  mapDbReply,
+  mapDbReport,
+  mapDbRoleRequest,
+} from '../lib/mappers';
+import type {
+  DbAuditRow,
+  DbClub,
+  DbClubMemberRow,
+  DbEvent,
+  DbFest,
+  DbFestEdition,
+  DbNotificationRow,
+  DbPollVote,
+  DbPostRead,
+  DbProfile,
+  DbRegistrationRow,
+  DbReportRow,
+  DbRoleRequestRow,
+  DbVisiblePost,
+  DbVisibleReply,
+} from '../lib/mappers';
+import { dataUrlToBlob } from '../lib/image';
+import { supabase } from '../lib/supabase';
 import type {
   AppNotification,
   AppSettings,
@@ -116,7 +151,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [memberships, setMemberships] = useState<ClubMembership[]>(() =>
     loadJson<ClubMembership[]>(MEMBERSHIPS_STORAGE_KEY, INITIAL_MEMBERSHIPS),
   );
-  const [fests] = useState<Fest[]>(INITIAL_FESTS);
+  const [fests, setFests] = useState<Fest[]>(INITIAL_FESTS);
   const [editions, setEditions] = useState<FestEdition[]>(() =>
     loadJson<FestEdition[]>(EDITIONS_STORAGE_KEY, INITIAL_EDITIONS),
   );
@@ -148,6 +183,273 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
   const [settings, setSettings] = useState<AppSettings>(INITIAL_SETTINGS);
   const [reportedKeys, setReportedKeys] = useState<Set<string>>(() => new Set());
+  const [supabaseUserId, setSupabaseUserId] = useState<string | null>(null);
+  const [organiserEditionIds, setOrganiserEditionIds] = useState<string[]>([]);
+  const syncingRef = useRef(false);
+
+  const hydrateFromSupabase = useCallback(
+    async (authUserId: string | null, showFeedback = false) => {
+      if (!backendApi.isReady || !supabase || syncingRef.current) return;
+      syncingRef.current = true;
+      try {
+        const [
+          clubsRes,
+          festsEdRes,
+          eventsRes,
+          countsRes,
+          postsRes,
+          repliesRes,
+          votesRes,
+        ] = await Promise.all([
+          backendApi.fetchClubs(),
+          backendApi.fetchFestsAndEditions(),
+          backendApi.fetchPublishedEvents(),
+          backendApi.fetchEventRegistrationCounts(),
+          backendApi.fetchVisiblePosts(),
+          backendApi.fetchVisibleReplies(),
+          authUserId ? backendApi.fetchPollVotes() : Promise.resolve({ data: [] as DbPollVote[], error: null }),
+        ]);
+
+        const mappedClubs: Club[] =
+          clubsRes.data && clubsRes.data.length > 0
+            ? (clubsRes.data as DbClub[]).map(mapDbClub)
+            : [];
+        if (mappedClubs.length > 0) {
+          setClubs(mappedClubs);
+        }
+        const clubById = new Map((mappedClubs.length > 0 ? mappedClubs : clubs).map((c) => [c.id, c]));
+
+        const mappedFests: Fest[] =
+          festsEdRes.fests.data && festsEdRes.fests.data.length > 0
+            ? (festsEdRes.fests.data as DbFest[]).map(mapDbFest)
+            : [];
+        if (mappedFests.length > 0) {
+          setFests(mappedFests);
+        }
+        const festById = new Map((mappedFests.length > 0 ? mappedFests : fests).map((f) => [f.id, f]));
+
+        const mappedEditions: FestEdition[] =
+          festsEdRes.editions.data && festsEdRes.editions.data.length > 0
+            ? (festsEdRes.editions.data as DbFestEdition[]).map((row) => mapDbEdition(row, festById))
+            : [];
+        if (mappedEditions.length > 0) {
+          setEditions(mappedEditions);
+        }
+        const editionById = new Map(
+          (mappedEditions.length > 0 ? mappedEditions : editions).map((e) => [e.id, e]),
+        );
+
+        const countByEventId = new Map<string, number>();
+        if (countsRes.data) {
+          for (const row of countsRes.data as Array<{ event_id: string; registered_count: number }>) {
+            countByEventId.set(row.event_id, Number(row.registered_count));
+          }
+        }
+        if (!eventsRes.error && eventsRes.data) {
+          setEvents(
+            (eventsRes.data as DbEvent[]).map((row) =>
+              mapDbEvent(row, clubById, editionById, countByEventId),
+            ),
+          );
+        }
+
+        const votesByPostId = new Map<string, Record<string, number>>();
+        if (votesRes.data) {
+          for (const v of votesRes.data as DbPollVote[]) {
+            const existing = votesByPostId.get(v.post_id) ?? {};
+            existing[v.user_id] = v.option_index;
+            votesByPostId.set(v.post_id, existing);
+          }
+        }
+
+        if (!postsRes.error && postsRes.data) {
+          const postRows = postsRes.data as DbVisiblePost[];
+          const mappedPosts = await Promise.all(
+            postRows.map(async (row) => {
+              let imageUrl: string | null = null;
+              if (row.image_path) {
+                const bucket = row.audience === 'members' ? 'private-media' : 'media';
+                imageUrl = await backendApi.getImageUrl(bucket, row.image_path).catch(() => null);
+              }
+              return mapDbPost(row, votesByPostId, imageUrl);
+            }),
+          );
+          setPosts(mappedPosts);
+
+          if (authUserId && postRows.length > 0) {
+            const receiptLists = await Promise.all(
+              postRows.slice(0, 30).map((p) => backendApi.fetchPostReads(p.id)),
+            );
+            const allReceipts: PostReadReceipt[] = [];
+            for (const res of receiptLists) {
+              if (!res.error && res.data) {
+                for (const r of res.data as DbPostRead[]) {
+                  allReceipts.push(mapDbReadReceipt(r));
+                }
+              }
+            }
+            setReadReceipts(allReceipts);
+          }
+        }
+
+        if (!repliesRes.error && repliesRes.data) {
+          setReplies((repliesRes.data as DbVisibleReply[]).map(mapDbReply));
+        }
+
+        if (authUserId) {
+          const [profRes, myMemRes, myRegRes, notifRes, orgRes, reqRes] = await Promise.all([
+            backendApi.fetchMyProfile(authUserId),
+            backendApi.fetchMyMemberships(authUserId),
+            backendApi.fetchMyRegistrations(authUserId),
+            backendApi.fetchMyNotifications(),
+            backendApi.fetchMyFestOrganiserEditions(authUserId),
+            backendApi.fetchMyRoleRequests(),
+          ]);
+
+          const profile = profRes.data ? mapDbProfile(profRes.data as DbProfile) : null;
+          if (profile) {
+            setCurrentUser(profile);
+          }
+
+          const myMemberships: ClubMembership[] = (
+            (myMemRes.data ?? []) as DbClubMemberRow[]
+          ).map((r) => mapDbClubMember(r, profile));
+
+          const managedClubs = profile?.isAdmin
+            ? Array.from(clubById.keys())
+            : myMemberships
+                .filter((m) => m.role === 'coordinator' && m.status === 'approved')
+                .map((m) => m.clubId);
+
+          if (managedClubs.length > 0) {
+            const rosterResults = await Promise.all(
+              managedClubs.map((cid) => backendApi.fetchClubMembers(cid)),
+            );
+            const merged = new Map<string, ClubMembership>();
+            for (const m of myMemberships) merged.set(`${m.clubId}:${m.userId}`, m);
+            for (const res of rosterResults) {
+              if (!res.error && res.data) {
+                for (const row of res.data as DbClubMemberRow[]) {
+                  merged.set(`${row.club_id}:${row.user_id}`, mapDbClubMember(row, profile));
+                }
+              }
+            }
+            setMemberships(Array.from(merged.values()));
+          } else {
+            setMemberships(myMemberships);
+          }
+
+          if (!myRegRes.error && myRegRes.data) {
+            setRegistrations(
+              (myRegRes.data as DbRegistrationRow[]).map((r) => mapDbRegistration(r, profile)),
+            );
+          }
+          if (!notifRes.error && notifRes.data) {
+            setNotifications((notifRes.data as DbNotificationRow[]).map(mapDbNotification));
+          }
+          if (!orgRes.error && orgRes.data) {
+            setOrganiserEditionIds(
+              (orgRes.data as Array<{ edition_id: string }>).map((o) => o.edition_id),
+            );
+          }
+
+          if (profile?.isAdmin) {
+            const [adminReqRes, reportsRes, auditRes, settingsRes] = await Promise.all([
+              backendApi.fetchRoleRequestsAdmin(),
+              backendApi.fetchReportsAdmin(),
+              backendApi.fetchAuditLogAdmin(),
+              backendApi.fetchSettings(),
+            ]);
+            if (!adminReqRes.error && adminReqRes.data) {
+              setRoleRequests(
+                (adminReqRes.data as DbRoleRequestRow[]).map((r) =>
+                  mapDbRoleRequest(r, clubById, editionById, profile),
+                ),
+              );
+            }
+            if (!reportsRes.error && reportsRes.data) {
+              setReports((reportsRes.data as DbReportRow[]).map(mapDbReport));
+            }
+            if (!auditRes.error && auditRes.data) {
+              setAuditLog((auditRes.data as DbAuditRow[]).map(mapDbAudit));
+            }
+            if (settingsRes.data) {
+              const s = settingsRes.data as { allowed_email_domains?: string[] };
+              setSettings({ allowedEmailDomains: s.allowed_email_domains ?? [] });
+            }
+          } else if (!reqRes.error && reqRes.data) {
+            setRoleRequests(
+              (reqRes.data as DbRoleRequestRow[]).map((r) =>
+                mapDbRoleRequest(r, clubById, editionById, profile),
+              ),
+            );
+          }
+        }
+
+        if (showFeedback) {
+          setToast('Synced with campus server.');
+        }
+      } catch {
+        if (showFeedback) {
+          setToast('Offline — showing saved data.');
+        }
+      } finally {
+        syncingRef.current = false;
+      }
+    },
+    [clubs, editions, fests],
+  );
+
+  // Attach Supabase Auth session listener & hydrate on mount
+  useEffect(() => {
+    if (!backendApi.isReady || !supabase) return;
+    let active = true;
+
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      const uid = data.session?.user.id ?? null;
+      setSupabaseUserId(uid);
+      void hydrateFromSupabase(uid, false);
+    });
+
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      const uid = session?.user.id ?? null;
+      setSupabaseUserId(uid);
+      void hydrateFromSupabase(uid, false);
+    });
+
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Realtime updates for notices, replies, read receipts & polls
+  useEffect(() => {
+    if (!backendApi.isReady || !supabase) return;
+    const channel = supabase
+      .channel('juet-connect-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, () => {
+        void hydrateFromSupabase(supabaseUserId, false);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'post_replies' }, () => {
+        void hydrateFromSupabase(supabaseUserId, false);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'post_reads' }, () => {
+        void hydrateFromSupabase(supabaseUserId, false);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'post_poll_votes' }, () => {
+        void hydrateFromSupabase(supabaseUserId, false);
+      })
+      .subscribe();
+
+    return () => {
+      void supabase?.removeChannel(channel);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [supabaseUserId]);
 
   // Listen live to phone / OS theme changes
   useEffect(() => {
@@ -258,6 +560,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const managedEditionIds = useMemo(() => {
     if (!currentUser) return [];
     if (currentUser.isAdmin) return editions.map((ed) => ed.id);
+    if (supabaseUserId) return organiserEditionIds;
     return roleRequests
       .filter(
         (req) =>
@@ -266,7 +569,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           req.status === 'approved',
       )
       .map((req) => req.targetId);
-  }, [currentUser, editions, roleRequests]);
+  }, [currentUser, editions, organiserEditionIds, roleRequests, supabaseUserId]);
 
   const role: UserRole = useMemo(() => {
     if (!currentUser) return 'visitor';
@@ -346,9 +649,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [currentUser]);
 
   const signOut = useCallback(() => {
+    if (backendApi.isReady && supabaseUserId) {
+      void backendApi.signOut();
+    }
+    setSupabaseUserId(null);
+    setOrganiserEditionIds([]);
     setCurrentUser(null);
     showToast('Signed out.');
-  }, [showToast]);
+  }, [showToast, supabaseUserId]);
 
   const updateProfile = useCallback(
     (updates: {
@@ -361,27 +669,57 @@ export function AppProvider({ children }: { children: ReactNode }) {
       requestedRole?: RequestedRole;
     }) => {
       const cleanPhone = updates.phone.replace(/\D/g, '').slice(0, 10);
+      const nextEnrolment = normalizeEnrolmentNo(updates.enrolmentNo);
+      const nextBranch = updates.branch.trim() || null;
+      const nextOnboarded = updates.onboarded ?? true;
       setCurrentUser((prev) => {
         if (!prev) return prev;
         return {
           ...prev,
           fullName: updates.fullName.trim(),
-          enrolmentNo: normalizeEnrolmentNo(updates.enrolmentNo),
-          branch: updates.branch.trim() || null,
+          enrolmentNo: nextEnrolment,
+          branch: nextBranch,
           year: updates.year,
           phone: cleanPhone || null,
-          onboarded: updates.onboarded ?? true,
+          onboarded: nextOnboarded,
           requestedRole: updates.requestedRole ?? prev.requestedRole ?? 'member',
         };
       });
+      if (backendApi.isReady && supabaseUserId) {
+        void backendApi
+          .updateProfile(supabaseUserId, {
+            full_name: updates.fullName.trim(),
+            enrolment_no: nextEnrolment,
+            branch: nextBranch,
+            year: updates.year,
+            phone: cleanPhone || null,
+            onboarded: nextOnboarded,
+          })
+          .then(({ error }) => {
+            if (error) showToast(`Save failed: ${error.message}`);
+          });
+      }
       showToast('Profile saved.');
     },
-    [showToast],
+    [showToast, supabaseUserId],
   );
 
   const submitRoleRequest = useCallback(
     (requestedRole: 'coordinator' | 'organiser', targetIds: string[]) => {
       if (!currentUser || targetIds.length === 0) return;
+      if (backendApi.isReady && supabaseUserId) {
+        void Promise.all(
+          targetIds.map((targetId) =>
+            backendApi.submitRoleRequest({
+              requestedRole,
+              clubId: requestedRole === 'coordinator' ? targetId : null,
+              editionId: requestedRole === 'organiser' ? targetId : null,
+            }),
+          ),
+        ).then(() => {
+          void hydrateFromSupabase(supabaseUserId, false);
+        });
+      }
       const now = new Date().toISOString();
       setRoleRequests((prev) => {
         const additions: RoleRequest[] = [];
@@ -422,13 +760,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
           : 'Organiser request submitted for admin approval.',
       );
     },
-    [clubs, currentUser, editions, showToast],
+    [clubs, currentUser, editions, hydrateFromSupabase, showToast, supabaseUserId],
   );
 
   const decideRoleRequest = useCallback(
     (requestId: string, approve: boolean) => {
       const req = roleRequests.find((r) => r.id === requestId);
       if (!req) return;
+      if (backendApi.isReady && supabaseUserId) {
+        void backendApi.decideRoleRequest(requestId, approve).then(({ error }) => {
+          if (error) showToast(error.message);
+          else void hydrateFromSupabase(supabaseUserId, false);
+        });
+      }
       setRoleRequests((prev) =>
         prev.map((r) => (r.id === requestId ? { ...r, status: approve ? 'approved' : 'declined' } : r)),
       );
@@ -465,7 +809,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       );
       showToast(approve ? `${req.userName} approved as ${req.requestedRole}.` : 'Request declined.');
     },
-    [addAudit, roleRequests, showToast],
+    [addAudit, hydrateFromSupabase, roleRequests, showToast, supabaseUserId],
   );
 
   const joinClub = useCallback(
@@ -474,6 +818,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const club = clubs.find((item) => item.id === clubId);
       if (!club) return;
       const status = club.joinPolicy === 'open' ? 'approved' : 'pending';
+      if (backendApi.isReady && supabaseUserId) {
+        void backendApi.joinClub(clubId).then(({ error }) => {
+          if (error) showToast(error.message);
+          else void hydrateFromSupabase(supabaseUserId, false);
+        });
+      }
       setMemberships((prev) => {
         const exists = prev.some((m) => m.clubId === clubId && m.userId === currentUser.id);
         if (exists) return prev;
@@ -503,7 +853,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       maybePromptNotifications();
     },
-    [clubs, currentUser, maybePromptNotifications, showToast],
+    [clubs, currentUser, hydrateFromSupabase, maybePromptNotifications, showToast, supabaseUserId],
   );
 
   const leaveClub = useCallback(
@@ -511,6 +861,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!currentUser) return;
       const existing = memberships.find((m) => m.clubId === clubId && m.userId === currentUser.id);
       if (!existing) return;
+      if (backendApi.isReady && supabaseUserId) {
+        void backendApi.leaveClub(clubId).then(({ error }) => {
+          if (error) showToast(error.message);
+          else void hydrateFromSupabase(supabaseUserId, false);
+        });
+      }
       setMemberships((prev) => prev.filter((m) => !(m.clubId === clubId && m.userId === currentUser.id)));
       if (existing.status === 'approved') {
         setClubs((prev) =>
@@ -521,24 +877,35 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       showToast('Left the club.');
     },
-    [currentUser, memberships, showToast],
+    [currentUser, hydrateFromSupabase, memberships, showToast, supabaseUserId],
   );
 
   const toggleMuteClub = useCallback(
     (clubId: string) => {
       if (!currentUser) return;
+      const existing = memberships.find((m) => m.clubId === clubId && m.userId === currentUser.id);
+      const nextMuted = existing ? !existing.muted : true;
+      if (backendApi.isReady && supabaseUserId) {
+        void backendApi.toggleMuteClub(clubId, supabaseUserId, nextMuted);
+      }
       setMemberships((prev) =>
         prev.map((m) =>
-          m.clubId === clubId && m.userId === currentUser.id ? { ...m, muted: !m.muted } : m,
+          m.clubId === clubId && m.userId === currentUser.id ? { ...m, muted: nextMuted } : m,
         ),
       );
       showToast('Notification setting updated.');
     },
-    [currentUser, showToast],
+    [currentUser, memberships, showToast, supabaseUserId],
   );
 
   const decideMember = useCallback(
     (clubId: string, userId: string, approve: boolean) => {
+      if (backendApi.isReady && supabaseUserId) {
+        void backendApi.decideMember(clubId, userId, approve).then(({ error }) => {
+          if (error) showToast(error.message);
+          else void hydrateFromSupabase(supabaseUserId, false);
+        });
+      }
       if (approve) {
         setMemberships((prev) =>
           prev.map((m) => (m.clubId === clubId && m.userId === userId ? { ...m, status: 'approved' } : m)),
@@ -552,7 +919,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         showToast('Request declined.');
       }
     },
-    [showToast],
+    [hydrateFromSupabase, showToast, supabaseUserId],
   );
 
   const assignCoordinator = useCallback(
@@ -776,10 +1143,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
           e.id === reg.eventId ? { ...e, registeredCount: Math.max(0, e.registeredCount - 1) } : e,
         ),
       );
+      if (backendApi.isReady && supabaseUserId) {
+        void backendApi.cancelRegistration(registrationId).then(({ error }) => {
+          if (error) showToast(error.message);
+          else void hydrateFromSupabase(supabaseUserId, false);
+        });
+      }
       showToast('Registration cancelled.');
       return { ok: true };
     },
-    [events, registrations, showToast],
+    [events, hydrateFromSupabase, registrations, showToast, supabaseUserId],
   );
 
   const submitUtr = useCallback(
@@ -812,10 +1185,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
           ),
         );
       }
+      if (backendApi.isReady && supabaseUserId) {
+        void backendApi.submitUtr(registrationId, utr).then(({ error }) => {
+          if (error) showToast(error.message);
+          else void hydrateFromSupabase(supabaseUserId, false);
+        });
+      }
       showToast('UTR sent for review.');
       return { ok: true };
     },
-    [registrations, showToast],
+    [hydrateFromSupabase, registrations, showToast, supabaseUserId],
   );
 
   const reviewPayment = useCallback(
@@ -850,10 +1229,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
           ),
         );
       }
+      if (backendApi.isReady && supabaseUserId) {
+        void backendApi.reviewPayment(registrationId, approve, reason).then(({ error }) => {
+          if (error) showToast(error.message);
+          else void hydrateFromSupabase(supabaseUserId, false);
+        });
+      }
       addAudit(approve ? 'approved_payment' : 'rejected_payment', `${target.userName} (${target.utr ?? 'no UTR'})`);
       showToast(approve ? 'Payment confirmed.' : 'Payment rejected.');
     },
-    [addAudit, registrations, showToast],
+    [addAudit, hydrateFromSupabase, registrations, showToast, supabaseUserId],
   );
 
   // Notices are strictly scoped to clubs/wings only
@@ -893,6 +1278,39 @@ export function AppProvider({ children }: { children: ReactNode }) {
         deletedAt: null,
       };
       setPosts((prev) => [newPost, ...prev]);
+      if (backendApi.isReady && supabaseUserId) {
+        void (async () => {
+          const created = await backendApi.createClubNotice({
+            clubId: club.id,
+            title: params.title.trim(),
+            body: params.body.trim(),
+            audience: params.audience,
+            isPinned: Boolean(params.isPinned),
+            pollQuestion: params.poll?.question ?? null,
+            pollOptions: params.poll?.options ?? null,
+          });
+          if (created.error || !created.data) {
+            showToast(created.error?.message ?? 'Could not save notice to server.');
+            return;
+          }
+          if (params.imageUrl && params.imageUrl.startsWith('data:')) {
+            const bucket = params.audience === 'members' ? 'private-media' : 'media';
+            const path =
+              params.audience === 'members'
+                ? `posts/${created.data.id}/photo.webp`
+                : `clubs/${club.id}/${created.data.id}.webp`;
+            const uploaded = await backendApi.uploadImage({
+              bucket,
+              path,
+              blob: dataUrlToBlob(params.imageUrl),
+            });
+            if (uploaded.path) {
+              await backendApi.updatePost(created.data.id, { image_path: uploaded.path });
+            }
+          }
+          void hydrateFromSupabase(supabaseUserId, false);
+        })();
+      }
       triggerHaptic('success');
       showToast(
         params.audience === 'members'
@@ -900,18 +1318,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
           : 'Public notice published.',
       );
     },
-    [clubs, currentUser, showToast],
+    [clubs, currentUser, hydrateFromSupabase, showToast, supabaseUserId],
   );
 
   const togglePinPost = useCallback(
     (postId: string) => {
+      const target = posts.find((p) => p.id === postId);
+      const nextPinned = target ? !target.isPinned : true;
       setPosts((prev) =>
-        prev.map((p) => (p.id === postId ? { ...p, isPinned: !p.isPinned } : p)),
+        prev.map((p) => (p.id === postId ? { ...p, isPinned: nextPinned } : p)),
       );
+      if (backendApi.isReady && supabaseUserId) {
+        void backendApi.togglePinPost(postId, nextPinned).then(({ error }) => {
+          if (error) showToast(error.message);
+        });
+      }
       triggerHaptic('light');
       showToast('Pin updated.');
     },
-    [showToast],
+    [posts, showToast, supabaseUserId],
   );
 
   const votePoll = useCallback(
@@ -933,15 +1358,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
           };
         }),
       );
+      if (backendApi.isReady && supabaseUserId) {
+        void backendApi.votePoll(postId, supabaseUserId, optionIndex).then(({ error }) => {
+          if (error) showToast(error.message);
+        });
+      }
       triggerHaptic('light');
     },
-    [currentUser],
+    [currentUser, showToast, supabaseUserId],
   );
 
   const remindUnread = useCallback(
     (postId: string) => {
       const post = posts.find((p) => p.id === postId);
       if (!post || !post.clubId) return;
+      if (backendApi.isReady && supabaseUserId) {
+        void backendApi.remindUnread(postId).then(({ data, error }) => {
+          if (error) showToast(error.message);
+          else showToast(`Reminder sent to ${Number(data ?? 0)} unread member(s).`);
+        });
+        triggerHaptic('medium');
+        return;
+      }
       const approvedMembers = memberships.filter(
         (m) => m.clubId === post.clubId && m.status === 'approved',
       );
@@ -967,7 +1405,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       triggerHaptic('medium');
       showToast(`Reminder sent to ${unreadMembers.length} unread member(s).`);
     },
-    [memberships, posts, readReceipts, showToast],
+    [memberships, posts, readReceipts, showToast, supabaseUserId],
   );
 
   const toggleCheckIn = useCallback(
@@ -979,24 +1417,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
             : r,
         ),
       );
+      if (backendApi.isReady && supabaseUserId) {
+        void backendApi.toggleCheckIn(registrationId).then(({ error }) => {
+          if (error) showToast(error.message);
+        });
+      }
       triggerHaptic('success');
       showToast('Attendance updated.');
     },
-    [showToast],
+    [showToast, supabaseUserId],
   );
 
   const refreshData = useCallback(() => {
     if (backendApi.isReady) {
-      void Promise.all([
-        backendApi.fetchClubs(),
-        backendApi.fetchPublishedEvents(),
-      ])
-        .then(() => showToast('Synced with campus server.'))
-        .catch(() => showToast('Offline — showing saved data.'));
+      void hydrateFromSupabase(supabaseUserId, true);
       return;
     }
     showToast('Up to date.');
-  }, [showToast]);
+  }, [hydrateFromSupabase, showToast, supabaseUserId]);
 
   const editPost = useCallback(
     (
@@ -1022,8 +1460,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
         ),
       );
       showToast('Notice updated.');
+      if (backendApi.isReady && supabaseUserId) {
+        void backendApi
+          .updatePost(postId, {
+            title: title.trim(),
+            body: body.trim(),
+            updated_at: new Date().toISOString(),
+          })
+          .then(({ error }) => {
+            if (error) showToast(error.message);
+          });
+      }
     },
-    [showToast],
+    [showToast, supabaseUserId],
   );
 
   const deletePost = useCallback(
@@ -1031,9 +1480,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setPosts((prev) =>
         prev.map((p) => (p.id === postId ? { ...p, deletedAt: new Date().toISOString() } : p)),
       );
+      if (backendApi.isReady && supabaseUserId) {
+        void backendApi.deletePost(postId).then(({ error }) => {
+          if (error) showToast(error.message);
+        });
+      }
       showToast('Notice deleted.');
     },
-    [showToast],
+    [showToast, supabaseUserId],
   );
 
   const addReply = useCallback(
@@ -1050,17 +1504,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
         createdAt: new Date().toISOString(),
       };
       setReplies((prev) => [...prev, newReply]);
+      if (backendApi.isReady && supabaseUserId) {
+        void backendApi.createReply(postId, supabaseUserId, body).then(({ error }) => {
+          if (error) showToast(error.message);
+          else void hydrateFromSupabase(supabaseUserId, false);
+        });
+      }
       showToast('Reply posted.');
     },
-    [currentUser, role, showToast],
+    [currentUser, hydrateFromSupabase, role, showToast, supabaseUserId],
   );
 
   const deleteReply = useCallback(
     (replyId: string) => {
       setReplies((prev) => prev.filter((r) => r.id !== replyId));
+      if (backendApi.isReady && supabaseUserId) {
+        void backendApi.deleteReply(replyId).then(({ error }) => {
+          if (error) showToast(error.message);
+        });
+      }
       showToast('Reply deleted.');
     },
-    [showToast],
+    [showToast, supabaseUserId],
   );
 
   const markPostRead = useCallback(
@@ -1080,9 +1545,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
           },
         ];
       });
+      if (backendApi.isReady && supabaseUserId) {
+        void backendApi.markPostRead(postId, supabaseUserId).then(({ error }) => {
+          if (error) showToast(error.message);
+        });
+      }
       showToast('Marked as read.');
     },
-    [currentUser, showToast],
+    [currentUser, showToast, supabaseUserId],
   );
 
   // Activities are always public
@@ -1197,17 +1667,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [addAudit, showToast],
   );
 
-  const markNotificationRead = useCallback((id: string) => {
-    setNotifications((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, readAt: new Date().toISOString() } : item)),
-    );
-  }, []);
+  const markNotificationRead = useCallback(
+    (id: string) => {
+      setNotifications((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, readAt: new Date().toISOString() } : item)),
+      );
+      if (backendApi.isReady && supabaseUserId) {
+        void backendApi.markNotificationRead(id);
+      }
+    },
+    [supabaseUserId],
+  );
 
   const markAllNotificationsRead = useCallback(() => {
     const now = new Date().toISOString();
     setNotifications((prev) => prev.map((item) => ({ ...item, readAt: item.readAt ?? now })));
+    if (backendApi.isReady && supabaseUserId) {
+      void backendApi.markAllNotificationsRead(supabaseUserId);
+    }
     showToast('All caught up.');
-  }, [showToast]);
+  }, [showToast, supabaseUserId]);
 
   const submitReport = useCallback(
     (targetType: 'post' | 'event', targetId: string, targetTitle: string, reason: string) => {
@@ -1230,18 +1709,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
         },
         ...prev,
       ]);
+      if (backendApi.isReady && supabaseUserId) {
+        void backendApi.submitReport(targetType, targetId, reason.trim() || 'Flagged for review');
+      }
       showToast('Report sent to admin.');
     },
-    [currentUser, reportedKeys, showToast],
+    [currentUser, reportedKeys, showToast, supabaseUserId],
   );
 
   const resolveReport = useCallback(
     (reportId: string) => {
       setReports((prev) => prev.map((r) => (r.id === reportId ? { ...r, resolved: true } : r)));
+      if (backendApi.isReady && supabaseUserId) {
+        void backendApi.resolveReport(reportId, supabaseUserId);
+      }
       addAudit('resolved_report', reportId);
       showToast('Report marked resolved.');
     },
-    [addAudit, showToast],
+    [addAudit, showToast, supabaseUserId],
   );
 
   const createClub = useCallback(
@@ -1291,6 +1776,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const deleteAccount = useCallback(() => {
+    if (backendApi.isReady && supabaseUserId) {
+      void backendApi.deleteAccount().then(({ error }) => {
+        if (error) showToast(error.message);
+      });
+    }
     const uid = currentUser?.id;
     if (uid) {
       setMemberships((prev) => prev.filter((m) => m.userId !== uid));
@@ -1299,10 +1789,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setRegistrations((prev) => prev.filter((r) => r.userId !== uid));
       setRoleRequests((prev) => prev.filter((r) => r.userId !== uid));
     }
+    setSupabaseUserId(null);
+    setOrganiserEditionIds([]);
     setCurrentUser(null);
     saveJson(USER_STORAGE_KEY, null);
     showToast('Account deleted. All personal data removed.');
-  }, [currentUser?.id, showToast]);
+  }, [currentUser?.id, showToast, supabaseUserId]);
 
   const value: AppContextValue = {
     role,

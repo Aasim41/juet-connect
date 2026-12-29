@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../../app/useApp';
 import { Button, Card } from '../../components/ui/Primitives';
+import { backendApi } from '../../lib/api';
 import { suggestEnrolmentFromEmail } from '../../lib/enrolment';
 import type { RequestedRole } from '../../lib/types';
 
@@ -49,11 +50,27 @@ export function OnboardingPage() {
   const [selectedEditionIds, setSelectedEditionIds] = useState<string[]>([]);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [googleLoading, setGoogleLoading] = useState(false);
+
+  // Redirect once onboarded (e.g. returning user after Google OAuth)
+  useEffect(() => {
+    if (currentUser?.onboarded) {
+      navigate(nextPath.startsWith('/') ? nextPath : '/', { replace: true });
+    }
+  }, [currentUser?.onboarded, navigate, nextPath]);
+
+  // Derive active step & effective field values without calling setState in an effect
+  const effectiveStep = step === 'signin' && currentUser && !currentUser.onboarded ? 'details' : step;
+  const effectiveEmail = emailInput || currentUser?.email || '';
+  const effectiveFullName = fullName || currentUser?.fullName || '';
+  const effectiveEnrolmentNo = enrolmentNo || currentUser?.enrolmentNo || '';
+  const effectivePhone = phone || currentUser?.phone || '';
 
   const safeNext = nextPath.startsWith('/') ? nextPath : '/';
-  const isJuetEmail = emailInput.trim().toLowerCase().endsWith('@juetguna.in');
+  const isJuetEmail = effectiveEmail.trim().toLowerCase().endsWith('@juetguna.in');
 
-  const stepIndex = step === 'signin' ? 1 : step === 'details' ? 2 : step === 'clubs' ? 3 : 4;
+  const stepIndex =
+    effectiveStep === 'signin' ? 1 : effectiveStep === 'details' ? 2 : effectiveStep === 'clubs' ? 3 : 4;
 
   const activeClubs = clubs.filter((c) => c.isActive);
   const groupedClubs = Array.from(new Set(activeClubs.map((c) => c.parentBody || 'Campus Clubs'))).map(
@@ -63,6 +80,23 @@ export function OnboardingPage() {
     }),
   );
   const activeEditions = editions.filter((ed) => ed.status === 'published');
+
+  const handleGoogleSignIn = () => {
+    setError(null);
+    setGoogleLoading(true);
+    void backendApi
+      .signInWithGoogle(`${window.location.origin}/onboarding?next=${encodeURIComponent(safeNext)}`)
+      .then(({ error: authErr }) => {
+        if (authErr) {
+          setError(authErr.message);
+          setGoogleLoading(false);
+        }
+      })
+      .catch((err: unknown) => {
+        setError(err instanceof Error ? err.message : 'Google sign-in unavailable.');
+        setGoogleLoading(false);
+      });
+  };
 
   const handleSignIn = (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,19 +120,21 @@ export function OnboardingPage() {
   const handleDetailsNext = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (fullName.trim().length < 2) {
+    if (effectiveFullName.trim().length < 2) {
       setError('Enter your full name.');
       return;
     }
-    if (isJuetEmail && enrolmentNo.trim().length < 5) {
+    if (isJuetEmail && effectiveEnrolmentNo.trim().length < 5) {
       setError('Enter your JUET enrolment number.');
       return;
     }
-    const cleanPhone = phone.replace(/\D/g, '');
+    const cleanPhone = effectivePhone.replace(/\D/g, '');
     if (cleanPhone.length !== 10) {
       setError('Enter a valid 10-digit phone number.');
       return;
     }
+    setFullName(effectiveFullName.trim());
+    setEnrolmentNo(effectiveEnrolmentNo.trim().toUpperCase());
     setPhone(cleanPhone);
     setStep('clubs');
   };
@@ -136,11 +172,11 @@ export function OnboardingPage() {
       return;
     }
     updateProfile({
-      fullName: fullName.trim(),
-      enrolmentNo: enrolmentNo.trim().toUpperCase(),
+      fullName: effectiveFullName.trim(),
+      enrolmentNo: effectiveEnrolmentNo.trim().toUpperCase(),
       branch,
       year,
-      phone: phone.replace(/\D/g, '').slice(0, 10),
+      phone: effectivePhone.replace(/\D/g, '').slice(0, 10),
       onboarded: true,
       requestedRole: selectedRole,
     });
@@ -164,20 +200,20 @@ export function OnboardingPage() {
       <div className="profile-hero-banner overflow-hidden rounded-2xl p-5 text-white shadow-md">
         <p className="type-overline text-[#f5d590]">Step {stepIndex} of 4</p>
         <h1 className="type-headline mt-1 text-white">
-          {step === 'signin'
+          {effectiveStep === 'signin'
             ? 'Welcome to JUET Connect'
-            : step === 'details'
+            : effectiveStep === 'details'
               ? 'Your details'
-              : step === 'clubs'
+              : effectiveStep === 'clubs'
                 ? 'Role & clubs'
                 : 'Confirm setup'}
         </h1>
         <p className="mt-1 text-xs text-stone-200">
-          {step === 'signin'
+          {effectiveStep === 'signin'
             ? 'Sign in with your email to get started.'
-            : step === 'details'
+            : effectiveStep === 'details'
               ? 'Used for club membership and event coordination.'
-              : step === 'clubs'
+              : effectiveStep === 'clubs'
                 ? 'Pick your role and the groups you belong to.'
                 : 'Review your profile and finish setup.'}
         </p>
@@ -204,8 +240,27 @@ export function OnboardingPage() {
         </div>
       ) : null}
 
-      {step === 'signin' ? (
-        <Card>
+      {effectiveStep === 'signin' ? (
+        <Card className="space-y-4">
+          {backendApi.isReady ? (
+            <>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={handleGoogleSignIn}
+                disabled={googleLoading}
+                className="w-full"
+              >
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                {googleLoading ? 'Opening Google sign-in...' : 'Continue with Google'}
+              </Button>
+              <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+                or
+                <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+              </div>
+            </>
+          ) : null}
           <form onSubmit={handleSignIn} className="space-y-4">
             <label className="block space-y-1.5">
               <span className="text-sm font-semibold">Email *</span>
@@ -224,7 +279,7 @@ export function OnboardingPage() {
             </Button>
           </form>
         </Card>
-      ) : step === 'details' ? (
+      ) : effectiveStep === 'details' ? (
         <Card>
           <form onSubmit={handleDetailsNext} className="space-y-4">
             <label className="block space-y-1">
@@ -232,7 +287,7 @@ export function OnboardingPage() {
               <input
                 type="text"
                 required
-                value={fullName}
+                value={effectiveFullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Full name"
                 className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-sm dark:border-slate-700 dark:bg-slate-900"
@@ -246,7 +301,7 @@ export function OnboardingPage() {
               <input
                 type="text"
                 required={isJuetEmail}
-                value={enrolmentNo}
+                value={effectiveEnrolmentNo}
                 onChange={(e) => setEnrolmentNo(e.target.value.toUpperCase())}
                 placeholder="e.g. 251B715"
                 className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-sm uppercase dark:border-slate-700 dark:bg-slate-900"
@@ -302,7 +357,7 @@ export function OnboardingPage() {
                 minLength={10}
                 maxLength={10}
                 pattern="\d{10}"
-                value={phone}
+                value={effectivePhone}
                 onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                 placeholder="10-digit mobile number"
                 className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-sm dark:border-slate-700 dark:bg-slate-900"
@@ -320,7 +375,7 @@ export function OnboardingPage() {
             </div>
           </form>
         </Card>
-      ) : step === 'clubs' ? (
+      ) : effectiveStep === 'clubs' ? (
         <Card className="space-y-4">
           {/* Role selector */}
           <div className="space-y-2">
@@ -431,9 +486,9 @@ export function OnboardingPage() {
             <div className="flex items-start gap-2.5 rounded-xl bg-slate-100 p-3 text-xs dark:bg-slate-800/70">
               <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#1b4d3e] dark:text-[#78be9f]" aria-hidden="true" />
               <div className="space-y-1">
-                <p className="font-bold text-slate-900 dark:text-slate-100">{fullName}</p>
+                <p className="font-bold text-slate-900 dark:text-slate-100">{effectiveFullName}</p>
                 <p className="text-slate-600 dark:text-slate-300">
-                  {enrolmentNo || 'Guest'} • {branch} • Year {year} • +91 {phone}
+                  {effectiveEnrolmentNo || 'Guest'} • {branch} • Year {year} • +91 {effectivePhone}
                 </p>
                 <p className="font-semibold text-slate-700 dark:text-slate-200">
                   Role:{' '}
