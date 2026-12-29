@@ -34,7 +34,10 @@ export function Badge({
     | 'terracotta'
     | 'ochre'
     | 'burgundy'
-    | 'teal';
+    | 'teal'
+    | 'plum'
+    | 'olive'
+    | 'coral';
 }) {
   const styles: Record<string, string> = {
     neutral: 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200',
@@ -46,6 +49,9 @@ export function Badge({
     terracotta: 'bg-[#f6e1d9] text-[#842f15] dark:bg-[#3d2118] dark:text-[#f2b59d]',
     burgundy: 'bg-[#f1dce2] text-[#5e1528] dark:bg-[#3b1923] dark:text-[#ebb2c0]',
     teal: 'bg-[#d9ebe9] text-[#154241] dark:bg-[#173332] dark:text-[#a8dcd9]',
+    plum: 'bg-[#eedee9] text-[#4d2043] dark:bg-[#341c2f] dark:text-[#e5b7db]',
+    olive: 'bg-[#e3ebda] text-[#354918] dark:bg-[#232f13] dark:text-[#c7df9e]',
+    coral: 'bg-[#f8dfdc] text-[#7e221b] dark:bg-[#3b1b18] dark:text-[#f3bbb5]',
     red: 'bg-[#f1dce2] text-[#5e1528] dark:bg-[#3b1923] dark:text-[#ebb2c0]',
     slate: 'bg-slate-800 text-white dark:bg-slate-200 dark:text-slate-900',
   };

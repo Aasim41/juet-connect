@@ -328,7 +328,7 @@ export function EventsPage() {
                           </div>
                           <span
                             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white shadow-sm"
-                            style={{ background: accent.headerGradient }}
+                            style={{ backgroundColor: accent.hex }}
                             aria-hidden="true"
                           >
                             <EventPosterIcon icon={ev.posterIcon} className="h-5 w-5" />

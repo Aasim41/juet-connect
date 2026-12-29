@@ -127,7 +127,7 @@ export function HomePage() {
         <div className="hero-ambient-scrim relative px-4 pb-6 pt-8 sm:px-6 sm:pb-8 sm:pt-10">
           <div className="space-y-2">
             <span className="glass-chip type-overline inline-flex items-center gap-2 rounded-full px-3 py-1 text-[#f7dca4]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#e2b04b]" aria-hidden="true" />
+              <span className="h-2 w-1 rounded-xs bg-[#e2b04b]" aria-hidden="true" />
               JUET Guna • Campus Hub
             </span>
             <h1 className="type-display text-white">
@@ -169,36 +169,33 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Color-coded quick discovery strip on 8pt grid */}
+      {/* Bold solid flat multi-color quick discovery strip on 8pt grid */}
       <section aria-label="Explore campus" data-anim="stagger" className="grid grid-cols-3 gap-2.5 sm:gap-4">
         <Link
           to="/events"
-          className="card-interactive group relative overflow-hidden rounded-2xl border border-[#b84a27]/25 bg-[#f6e1d9]/80 p-3 text-[#752811] shadow-sm dark:border-[#e07b55]/30 dark:bg-[#331c15]/90 dark:text-[#f5c0aa] sm:p-4"
+          className="card-interactive group relative overflow-hidden rounded-2xl border-2 border-[#b84a27] bg-[#b84a27] p-3 text-white shadow-sm dark:border-[#e07b55] dark:bg-[#8c3419] sm:p-4"
         >
-          <span className="absolute inset-x-0 top-0 h-1 bg-[#b84a27] dark:bg-[#e07b55]" aria-hidden="true" />
-          <CalendarDays className="h-5 w-5 text-[#b84a27] dark:text-[#e07b55]" aria-hidden="true" />
+          <CalendarDays className="h-5 w-5 text-[#fde4d8]" aria-hidden="true" />
           <p className="font-ui mt-2 text-sm font-bold leading-tight">Events</p>
-          <p className="type-caption mt-0.5 opacity-80">{editions.filter((e) => e.status === 'published').length} fests</p>
+          <p className="type-caption mt-0.5 text-[#fde4d8]">{editions.filter((e) => e.status === 'published').length} fests</p>
         </Link>
 
         <Link
           to="/clubs"
-          className="card-interactive group relative overflow-hidden rounded-2xl border border-[#215e5d]/25 bg-[#d9ebe9]/80 p-3 text-[#143d3c] shadow-sm dark:border-[#5ea8a5]/30 dark:bg-[#152e2d]/90 dark:text-[#b2e0dd] sm:p-4"
+          className="card-interactive group relative overflow-hidden rounded-2xl border-2 border-[#215e5d] bg-[#215e5d] p-3 text-white shadow-sm dark:border-[#5ea8a5] dark:bg-[#194746] sm:p-4"
         >
-          <span className="absolute inset-x-0 top-0 h-1 bg-[#215e5d] dark:bg-[#5ea8a5]" aria-hidden="true" />
-          <Users className="h-5 w-5 text-[#215e5d] dark:text-[#5ea8a5]" aria-hidden="true" />
+          <Users className="h-5 w-5 text-[#d4ecea]" aria-hidden="true" />
           <p className="font-ui mt-2 text-sm font-bold leading-tight">Clubs</p>
-          <p className="type-caption mt-0.5 opacity-80">{clubs.length} bodies</p>
+          <p className="type-caption mt-0.5 text-[#d4ecea]">{clubs.length} bodies</p>
         </Link>
 
         <Link
           to="/archive"
-          className="card-interactive group relative overflow-hidden rounded-2xl border border-[#7a2238]/25 bg-[#f1dce2]/80 p-3 text-[#571425] shadow-sm dark:border-[#c9617a]/30 dark:bg-[#32161e]/90 dark:text-[#edb6c4] sm:p-4"
+          className="card-interactive group relative overflow-hidden rounded-2xl border-2 border-[#643159] bg-[#643159] p-3 text-white shadow-sm dark:border-[#bd79ae] dark:bg-[#4d2344] sm:p-4"
         >
-          <span className="absolute inset-x-0 top-0 h-1 bg-[#7a2238] dark:bg-[#c9617a]" aria-hidden="true" />
-          <Archive className="h-5 w-5 text-[#7a2238] dark:text-[#c9617a]" aria-hidden="true" />
+          <Archive className="h-5 w-5 text-[#efd9ea]" aria-hidden="true" />
           <p className="font-ui mt-2 text-sm font-bold leading-tight">Archive</p>
-          <p className="type-caption mt-0.5 opacity-80">{archivedCount} past</p>
+          <p className="type-caption mt-0.5 text-[#efd9ea]">{archivedCount} past</p>
         </Link>
       </section>
 

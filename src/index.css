@@ -47,12 +47,15 @@
     --chrome-bg: rgba(250, 246, 238, 0.84);
     --chrome-border: rgba(34, 28, 20, 0.1);
 
-    /* Collegiate multi-accent palette (zero neon, zero orbs, zero dark blue) */
+    /* Collegiate flat multi-color palette (zero gradients, zero orbs, zero neon, zero dark blue) */
     --accent-forest: #1b4d3e;
     --accent-terracotta: #b84a27;
     --accent-ochre: #c2841f;
     --accent-burgundy: #7a2238;
     --accent-teal: #215e5d;
+    --accent-plum: #643159;
+    --accent-olive: #4c6429;
+    --accent-coral: #b53d34;
 
     /* 8-point grid spacing tokens */
     --grid-unit: 8px;
@@ -116,25 +119,10 @@
     min-height: 100vh;
     overflow-x: hidden;
     background-color: var(--page-canvas);
-    /* Warm multi-tone editorial ambient wash + faint 2% print grain (zero neon/orbs) */
-    background-image:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E"),
-      linear-gradient(125deg, rgba(27, 77, 62, 0.11) 0%, transparent 44%),
-      linear-gradient(235deg, rgba(194, 132, 31, 0.13) 0%, transparent 46%),
-      linear-gradient(35deg, rgba(184, 74, 39, 0.07) 0%, transparent 40%),
-      linear-gradient(180deg, rgba(122, 34, 56, 0.045) 0%, transparent 34%);
-    background-attachment: fixed;
   }
 
   .dark body {
-    /* Rich warm studio ambient wash + subtle print grain (zero neon/orbs) */
-    background-image:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E"),
-      linear-gradient(125deg, rgba(46, 106, 81, 0.22) 0%, transparent 46%),
-      linear-gradient(235deg, rgba(194, 132, 31, 0.14) 0%, transparent 48%),
-      linear-gradient(35deg, rgba(184, 74, 39, 0.11) 0%, transparent 42%),
-      linear-gradient(180deg, rgba(122, 34, 56, 0.12) 0%, transparent 36%);
-    background-attachment: fixed;
+    background-color: var(--page-canvas);
   }
 
   h1, .font-editorial {
@@ -272,24 +260,14 @@
 }
 
 .glass-panel-hero {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 252, 245, 0.14) 0%,
-    rgba(22, 20, 17, 0.42) 100%
-  );
-  border: 1px solid rgba(255, 250, 240, 0.22);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 252, 245, 0.26),
-    0 16px 32px -12px rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(14px) saturate(130%);
-  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  background-color: rgba(20, 18, 15, 0.72);
+  border: 1.5px solid rgba(245, 213, 144, 0.45);
+  box-shadow: 0 12px 24px -12px rgba(0, 0, 0, 0.45);
 }
 
 .glass-chip {
-  background-color: rgba(255, 252, 245, 0.14);
-  border: 1px solid rgba(255, 250, 240, 0.24);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background-color: #1b4d3e;
+  border: 1px solid #f5d590;
 }
 
 /* Full-bleed hero frame (edge-to-edge on phones, framed cleanly on sm+) */
@@ -298,7 +276,8 @@
   overflow: hidden;
   margin-inline: -16px;
   margin-top: -16px;
-  border-bottom: 1px solid rgba(255, 250, 240, 0.16);
+  background-color: #1b4d3e;
+  border-bottom: 4px solid #c2841f;
 }
 
 @media (min-width: 640px) {
@@ -306,28 +285,29 @@
     margin-inline: 0;
     margin-top: 0;
     border-radius: 24px;
-    border: 1px solid rgba(27, 77, 62, 0.24);
-    box-shadow: 0 24px 48px -24px rgba(20, 18, 14, 0.45);
+    border: 2px solid #1b4d3e;
+    border-bottom: 5px solid #c2841f;
+    box-shadow: 0 16px 32px -20px rgba(20, 18, 14, 0.4);
   }
 }
 
 .hero-ambient-scrim {
-  background:
-    linear-gradient(120deg, rgba(194, 132, 31, 0.34) 0%, transparent 44%),
-    linear-gradient(245deg, rgba(184, 74, 39, 0.28) 0%, transparent 46%),
-    linear-gradient(180deg, rgba(27, 77, 62, 0.62) 0%, rgba(28, 22, 18, 0.72) 54%, rgba(20, 17, 15, 0.94) 100%);
+  background-color: rgba(20, 32, 27, 0.74);
 }
 
-/* Crisp collegiate multi-color primary button */
+/* Solid collegiate primary button */
 .btn-forest {
-  background: linear-gradient(135deg, #21614c 0%, #153e31 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    0 6px 16px -6px rgba(21, 62, 49, 0.45);
+  background-color: #1b4d3e;
+  box-shadow: 0 4px 0 #113026;
 }
 
 .btn-forest:hover {
-  background: linear-gradient(135deg, #277058 0%, #194839 100%);
+  background-color: #235e4c;
+}
+
+.btn-forest:active {
+  transform: translateY(1px);
+  box-shadow: 0 2px 0 #113026;
 }
 
 .nav-active-pill {
@@ -335,14 +315,12 @@
 }
 
 .dark .nav-active-pill {
-  background-color: rgba(82, 153, 124, 0.2);
+  background-color: rgba(82, 153, 124, 0.22);
 }
 
 .profile-hero-banner {
-  background:
-    linear-gradient(120deg, rgba(194, 132, 31, 0.28) 0%, transparent 45%),
-    linear-gradient(245deg, rgba(122, 34, 56, 0.38) 0%, transparent 52%),
-    linear-gradient(135deg, #1b4d3e 0%, #18342b 58%, #1d1614 100%);
+  background-color: #1b4d3e;
+  border-bottom: 4px solid #b84a27;
 }
 
 .font-ui {
@@ -403,7 +381,7 @@
  * Cinematic Fest & Event World Textures (Zero neon, zero orbs, zero dark blue)
  * --------------------------------------------------------------------------- */
 
-/* 1. D'Equinox 2026 — Marvel Edition (Ben-Day comic cover + hard ink shadow) */
+/* 1. D'Equinox 2026 — Marvel Edition (solid crimson comic cover + hard ink shadow) */
 .world-comic-card {
   position: relative;
   border: 2.5px solid #f4ebd8;
@@ -411,12 +389,8 @@
 }
 
 .world-comic-halftone {
-  background-image:
-    radial-gradient(rgba(244, 196, 28, 0.16) 1.35px, transparent 1.5px),
-    radial-gradient(rgba(16, 6, 6, 0.24) 1.25px, transparent 1.45px),
-    linear-gradient(155deg, #a61b22 0%, #761117 58%, #34090c 100%);
-  background-size: 14px 14px, 14px 14px, 100% 100%;
-  background-position: 0 0, 7px 7px, 0 0;
+  background-color: #8e161d;
+  border: 2px solid #f4c41c;
 }
 
 .world-comic-title {
@@ -425,61 +399,36 @@
   text-shadow: 3px 3px 0 #140606, -1px -1px 0 #140606;
 }
 
-/* 2. Tachyon 2027 — Architectural Copper Blueprint Noir */
+/* 2. Tachyon 2027 — Architectural Copper Solid Noir */
 .world-blueprint-surface {
-  background-image:
-    linear-gradient(rgba(217, 147, 56, 0.08) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(217, 147, 56, 0.08) 1px, transparent 1px),
-    linear-gradient(rgba(217, 147, 56, 0.16) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(217, 147, 56, 0.16) 1px, transparent 1px),
-    linear-gradient(155deg, #2d2116 0%, #161412 58%, #0f0e0d 100%);
-  background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px, 100% 100%;
+  background-color: #211c17;
+  border: 1.5px solid #c9a25e;
 }
 
-/* 3. D'Equinox 2027 — Grand Velvet Stage / Royal Marquee */
+/* 3. D'Equinox 2027 — Grand Velvet Solid Stage */
 .world-velvet-surface {
-  background-image:
-    repeating-linear-gradient(
-      90deg,
-      rgba(224, 177, 75, 0.055) 0px,
-      rgba(224, 177, 75, 0.055) 1.5px,
-      rgba(0, 0, 0, 0.16) 1.5px,
-      rgba(0, 0, 0, 0.16) 12px,
-      transparent 12px,
-      transparent 24px
-    ),
-    linear-gradient(180deg, rgba(224, 177, 75, 0.18) 0%, transparent 45%),
-    linear-gradient(160deg, #641827 0%, #3b0e18 62%, #1d070c 100%);
+  background-color: #4f1623;
+  border: 1.5px solid #cfa65a;
 }
 
-/* 4. Cine Sanskriti — 35mm Golden Bollywood Cinema Marquee */
+/* 4. Cine Sanskriti — 35mm Golden Cinema Solid Marquee */
 .world-cinema-strip {
-  height: 11px;
+  height: 10px;
   width: 100%;
-  background: repeating-linear-gradient(
-    90deg,
-    #140b04 0px,
-    #140b04 9px,
-    rgba(232, 189, 102, 0.48) 9px,
-    rgba(232, 189, 102, 0.48) 16px,
-    #140b04 16px,
-    #140b04 25px
-  );
-  border-top: 1px solid rgba(232, 189, 102, 0.25);
-  border-bottom: 1px solid rgba(232, 189, 102, 0.25);
+  background-color: #3a2008;
+  border-top: 2px dashed #e8bd66;
+  border-bottom: 2px dashed #e8bd66;
 }
 
 .world-cinema-surface {
-  background-image:
-    repeating-linear-gradient(0deg, rgba(255, 224, 150, 0.025) 0px, rgba(255, 224, 150, 0.025) 1px, transparent 1px, transparent 3px),
-    linear-gradient(180deg, rgba(232, 189, 102, 0.17) 0%, transparent 52%),
-    linear-gradient(155deg, #663b0f 0%, #3a2008 55%, #1e0f04 100%);
+  background-color: #4c2a0a;
+  border: 1.5px solid #e8bd66;
 }
 
 /* 5. Tachyon 2026 — Haunted Manor ambient warm flicker */
 @keyframes candleBreath {
   0%, 100% {
-    opacity: 0.92;
+    opacity: 0.94;
   }
   50% {
     opacity: 1;
@@ -491,61 +440,26 @@
 }
 
 /* ---------------------------------------------------------------------------
- * Full-page Viewport World Backgrounds (Entire screen, bg, header & bottom nav)
+ * Full-page Viewport World Backgrounds (solid flat colors, zero gradients/orbs)
  * --------------------------------------------------------------------------- */
 .page-world-halloween {
-  background-color: #0f0b0d;
-  background-image:
-    radial-gradient(ellipse at 50% 0%, rgba(224, 132, 44, 0.14) 0%, transparent 55%),
-    radial-gradient(rgba(224, 132, 44, 0.05) 1px, transparent 1px),
-    linear-gradient(180deg, #160f12 0%, #0d090b 60%, #120c0e 100%);
-  background-size: 100% 100%, 26px 26px, 100% 100%;
+  background-color: #140e11;
 }
 
 .page-world-blueprint {
-  background-color: #0e0d0c;
-  background-image:
-    linear-gradient(rgba(217, 147, 56, 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(217, 147, 56, 0.07) 1px, transparent 1px),
-    linear-gradient(rgba(217, 147, 56, 0.14) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(217, 147, 56, 0.14) 1px, transparent 1px),
-    linear-gradient(180deg, #191512 0%, #0d0c0b 100%);
-  background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px, 100% 100%;
+  background-color: #141210;
 }
 
 .page-world-comic {
-  background-color: #190708;
-  background-image:
-    radial-gradient(rgba(244, 196, 28, 0.11) 1.25px, transparent 1.4px),
-    radial-gradient(rgba(142, 22, 29, 0.45) 0%, transparent 65%),
-    linear-gradient(180deg, #3a0d11 0%, #190708 55%, #120506 100%);
-  background-size: 18px 18px, 100% 60%, 100% 100%;
+  background-color: #280a0d;
 }
 
 .page-world-velvet {
-  background-color: #19060b;
-  background-image:
-    repeating-linear-gradient(
-      90deg,
-      rgba(224, 177, 75, 0.04) 0px,
-      rgba(224, 177, 75, 0.04) 1.5px,
-      rgba(0, 0, 0, 0.18) 1.5px,
-      rgba(0, 0, 0, 0.18) 14px,
-      transparent 14px,
-      transparent 28px
-    ),
-    radial-gradient(ellipse at 50% 0%, rgba(224, 177, 75, 0.16) 0%, transparent 55%),
-    linear-gradient(180deg, #380d17 0%, #19060b 65%, #120408 100%);
-  background-size: 100% 100%, 100% 100%, 100% 100%;
+  background-color: #2a0a13;
 }
 
 .page-world-cinema {
-  background-color: #180c04;
-  background-image:
-    repeating-linear-gradient(0deg, rgba(232, 189, 102, 0.03) 0px, rgba(232, 189, 102, 0.03) 1px, transparent 1px, transparent 4px),
-    radial-gradient(ellipse at 50% 0%, rgba(232, 189, 102, 0.16) 0%, transparent 52%),
-    linear-gradient(180deg, #3d2109 0%, #180c04 60%, #120802 100%);
-  background-size: 100% 100%, 100% 100%, 100% 100%;
+  background-color: #281406;
 }
 
 /* Match inner detail cards & muted text inside the full-page 35mm Cinema world */
@@ -577,25 +491,19 @@
   color: #241608;
 }
 
-/* Clean shimmer skeleton for Suspense route transitions */
-@keyframes editorialShimmer {
-  0% {
-    background-position: -200% 0;
+/* Flat solid pulse skeleton (zero gradients) */
+@keyframes editorialPulse {
+  0%, 100% {
+    opacity: 0.55;
   }
-  100% {
-    background-position: 200% 0;
+  50% {
+    opacity: 0.95;
   }
 }
 
 .skeleton-shimmer {
-  background: linear-gradient(
-    90deg,
-    rgba(150, 142, 128, 0.12) 25%,
-    rgba(150, 142, 128, 0.24) 50%,
-    rgba(150, 142, 128, 0.12) 75%
-  );
-  background-size: 200% 100%;
-  animation: editorialShimmer 1.4s ease-in-out infinite;
+  background-color: rgba(150, 142, 128, 0.2);
+  animation: editorialPulse 1.3s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

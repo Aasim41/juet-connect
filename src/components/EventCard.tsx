@@ -62,7 +62,7 @@ export function EventCard({
               <div
                 className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-white shadow-sm"
                 style={{
-                  background: themePrimary ?? kindAccent.headerGradient,
+                  backgroundColor: themePrimary ?? kindAccent.hex,
                   color: themePrimaryText ?? '#ffffff',
                 }}
                 aria-hidden="true"
