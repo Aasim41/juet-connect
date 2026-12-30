@@ -7,7 +7,7 @@ import { NoticeComposer } from '../../components/NoticeComposer';
 import type { NoticeDraft } from '../../components/NoticeComposer';
 import { Badge, Button, Card, PageHeader, StatusBadge } from '../../components/ui/Primitives';
 import { downloadCsv } from '../../lib/csv';
-import { parseIstDateTimeLocal } from '../../lib/dates';
+import { formatIstTimestamp, parseIstDateTimeLocal } from '../../lib/dates';
 import { compressImageToWebp } from '../../lib/image';
 import { evaluateFestTheme } from '../../lib/theme';
 import type { CustomQuestion, EventKind } from '../../lib/types';
@@ -381,6 +381,46 @@ export function ManageClubPage() {
                         <BellRing className="h-3 w-3" aria-hidden="true" />
                         Remind unread
                       </button>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const receipts = readReceipts.filter((r) => r.postId === post.id);
+                          downloadCsv(
+                            `${club.slug}-read-${post.id}.csv`,
+                            ['Notice', 'Name', 'Read At (IST)'],
+                            receipts.map((r) => [post.title, r.userName, formatIstTimestamp(r.readAt)]),
+                          );
+                        }}
+                        className="font-ui inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
+                      >
+                        <Download className="h-3 w-3" aria-hidden="true" />
+                        Read CSV
+                      </button>
+                      {post.poll && post.poll.options.length >= 2 ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const poll = post.poll;
+                            if (!poll) return;
+                            const votes = Object.values(poll.votes);
+                            downloadCsv(
+                              `${club.slug}-poll-${post.id}.csv`,
+                              ['Question', 'Option', 'Votes'],
+                              poll.options.map((opt, idx) => [
+                                poll.question,
+                                opt,
+                                String(votes.filter((v) => v === idx).length),
+                              ]),
+                            );
+                          }}
+                          className="font-ui inline-flex items-center gap-1 rounded-full bg-[#d9ebe9] px-2.5 py-1 text-[11px] font-semibold text-[#143d3c] hover:opacity-90 dark:bg-[#173332] dark:text-[#b2e0dd]"
+                        >
+                          <Download className="h-3 w-3" aria-hidden="true" />
+                          Poll CSV
+                        </button>
+                      ) : null}
                     </div>
                     <div className="h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
                       <div

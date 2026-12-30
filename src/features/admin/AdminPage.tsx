@@ -17,6 +17,8 @@ export function AdminPage() {
     role,
     clubs,
     memberships,
+    posts,
+    readReceipts,
     events,
     reports,
     auditLog,
@@ -62,21 +64,66 @@ export function AdminPage() {
         </p>
       </div>
 
-      {/* Basic counts */}
-      <div className="grid grid-cols-3 gap-3">
-        <Card className="text-center">
-          <p className="text-2xl font-extrabold">{clubs.length}</p>
-          <p className="text-sm text-slate-500">Clubs</p>
-        </Card>
-        <Card className="text-center">
-          <p className="text-2xl font-extrabold">{events.length}</p>
-          <p className="text-sm text-slate-500">Events</p>
-        </Card>
-        <Card className="text-center">
-          <p className="text-2xl font-extrabold">{reports.filter((r) => !r.resolved).length}</p>
-          <p className="text-sm text-slate-500">Open reports</p>
-        </Card>
-      </div>
+      {/* Overview analytics */}
+      {(() => {
+        const activeNotices = posts.filter((p) => !p.deletedAt);
+        const totalReads = readReceipts.length;
+        const avgReadPct =
+          activeNotices.length > 0 && memberships.length > 0
+            ? Math.min(100, Math.round((totalReads / Math.max(1, activeNotices.length)) * 100))
+            : 0;
+        const pendingRoleCount = roleRequests.filter((r) => r.status === 'pending').length;
+        const openReportCount = reports.filter((r) => !r.resolved).length;
+        const categoryCounts = Array.from(new Set(clubs.map((c) => c.category)))
+          .map((cat) => ({ cat, count: clubs.filter((c) => c.category === cat).length }))
+          .sort((a, b) => b.count - a.count);
+
+        return (
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+              <Card className="border-[#215e5d]/30 bg-[#d9ebe9]/55 text-center dark:border-[#5ea8a5]/30 dark:bg-[#173332]/60">
+                <p className="font-editorial text-2xl font-bold text-[#154241] dark:text-[#a8dcd9]">{clubs.length}</p>
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">Active clubs</p>
+              </Card>
+              <Card className="border-[#b84a27]/30 bg-[#f6e1d9]/55 text-center dark:border-[#e07b55]/30 dark:bg-[#331c15]/60">
+                <p className="font-editorial text-2xl font-bold text-[#842f15] dark:text-[#f2b59d]">{events.length}</p>
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">Events</p>
+              </Card>
+              <Card className="border-[#1b4d3e]/30 bg-[#dfece5]/55 text-center dark:border-[#52997c]/30 dark:bg-[#19332a]/60">
+                <p className="font-editorial text-2xl font-bold text-[#143d30] dark:text-[#b4decb]">{activeNotices.length}</p>
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">Notices</p>
+              </Card>
+              <Card className="border-[#c2841f]/30 bg-[#f5e8cc]/55 text-center dark:border-[#e2b04b]/30 dark:bg-[#3b2c12]/60">
+                <p className="font-editorial text-2xl font-bold text-[#6d4506] dark:text-[#f2cf84]">{avgReadPct}%</p>
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">Read rate</p>
+              </Card>
+              <Card className="border-[#643159]/30 bg-[#eedee9]/55 text-center dark:border-[#bd79ae]/30 dark:bg-[#341c2f]/60">
+                <p className="font-editorial text-2xl font-bold text-[#4d2043] dark:text-[#e5b7db]">{pendingRoleCount}</p>
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">Role requests</p>
+              </Card>
+              <Card className="border-[#7a2238]/30 bg-[#f1dce2]/55 text-center dark:border-[#c9617a]/30 dark:bg-[#3b1923]/60">
+                <p className="font-editorial text-2xl font-bold text-[#5e1528] dark:text-[#ebb2c0]">{openReportCount}</p>
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">Open reports</p>
+              </Card>
+            </div>
+            {categoryCounts.length > 0 ? (
+              <Card className="space-y-2">
+                <p className="type-overline text-slate-500 dark:text-slate-400">Club breakdown</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {categoryCounts.map((item) => (
+                    <span
+                      key={item.cat}
+                      className="font-ui rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                    >
+                      {item.cat}: {item.count}
+                    </span>
+                  ))}
+                </div>
+              </Card>
+            ) : null}
+          </div>
+        );
+      })()}
 
       {/* Role requests */}
       <section className="space-y-3">

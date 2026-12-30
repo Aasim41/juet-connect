@@ -414,6 +414,9 @@ export function EventDetailPage() {
               <p className="font-mono-tech text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                 {myReg.enrolmentNo ?? myReg.userName} • {myReg.id.slice(-8).toUpperCase()}
               </p>
+              <span className="rounded-full bg-[#1b4d3e]/12 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#143d30] dark:bg-[#52997c]/20 dark:text-[#b4decb]">
+                Available offline
+              </span>
             </div>
           ) : null}
 
@@ -646,6 +649,34 @@ export function EventDetailPage() {
               <p className="text-sm text-slate-500 dark:text-slate-400">
                 Your name, enrolment number, email and phone will be visible to the {event.hostName} organisers.
               </p>
+
+              {/* Schedule clash warning */}
+              {(() => {
+                if (!currentUser) return null;
+                const startMs = new Date(event.startsAt).getTime();
+                const endMs = new Date(event.endsAt).getTime();
+                const clashingEvent = registrations
+                  .filter((r) => r.userId === currentUser.id && r.status !== 'cancelled' && r.eventId !== event.id)
+                  .map((r) => events.find((e) => e.id === r.eventId))
+                  .find((other) => {
+                    if (!other) return false;
+                    const oStart = new Date(other.startsAt).getTime();
+                    const oEnd = new Date(other.endsAt).getTime();
+                    return startMs < oEnd && endMs > oStart;
+                  });
+                if (!clashingEvent) return null;
+                return (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 rounded-xl border border-[#c2841f]/40 bg-[#f5e8cc] p-3 text-xs font-medium text-[#6d4506] dark:border-[#e2b04b]/40 dark:bg-[#3b2c12] dark:text-[#f2cf84]"
+                  >
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>
+                      Schedule overlap with <strong>{clashingEvent.title}</strong> ({formatIstDateTime(clashingEvent.startsAt)}). You can still register if you plan to split time.
+                    </span>
+                  </div>
+                );
+              })()}
 
               {formError ? (
                 <p className="text-sm font-medium text-rose-700 dark:text-rose-400">{formError}</p>

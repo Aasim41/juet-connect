@@ -249,6 +249,7 @@ export function ClubDetailPage() {
   } = useApp();
 
   const [tab, setTab] = useState<'about' | 'posts' | 'activities'>('about');
+  const [subWingFilter, setSubWingFilter] = useState<string>('All');
   const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
   const [logoLightboxOpen, setLogoLightboxOpen] = useState(false);
   const [nowMs] = useState(() => Date.now());
@@ -553,47 +554,103 @@ export function ClubDetailPage() {
           })() : null}
         </div>
       ) : tab === 'posts' ? (
-        clubPosts.length > 0 ? (
-          <div className="space-y-3">
-            {clubPosts.map((post) => (
-              <PostCard key={post.id} post={post} />
-            ))}
-          </div>
-        ) : (
-          <Card>
-            <p className="text-base text-slate-600 dark:text-slate-400">
-              No notices yet.
-            </p>
-          </Card>
-        )
-      ) : totalActivities > 0 ? (
         <div className="space-y-3">
-          <div className="grid gap-3 sm:grid-cols-2">
-            {clubEvents.map((event) => (
-              <EventCard key={event.id} event={event} />
-            ))}
-          </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Past fest activities are preserved in the{' '}
-            <Link to="/archive" className="font-semibold text-blue-700 hover:underline dark:text-blue-400">
-              Archive
-            </Link>
-            .
-          </p>
+          {club.subClubs && club.subClubs.length > 0 ? (
+            <div className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5">
+              {['All', ...club.subClubs].map((wing) => (
+                <button
+                  key={wing}
+                  type="button"
+                  onClick={() => setSubWingFilter(wing)}
+                  className={`font-ui min-h-8 shrink-0 rounded-full border px-3 text-xs font-semibold transition-colors ${
+                    subWingFilter === wing
+                      ? 'border-[#1b4d3e] bg-[#1b4d3e] text-white dark:border-[#52997c] dark:bg-[#3f8468]'
+                      : 'glass-surface border text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  {wing}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {(() => {
+            const shownPosts =
+              subWingFilter === 'All'
+                ? clubPosts
+                : clubPosts.filter((p) => (p.subClub ?? '').toLowerCase() === subWingFilter.toLowerCase());
+            return shownPosts.length > 0 ? (
+              <div className="space-y-3">
+                {shownPosts.map((post) => (
+                  <PostCard key={post.id} post={post} />
+                ))}
+              </div>
+            ) : (
+              <Card>
+                <p className="text-base text-slate-600 dark:text-slate-400">
+                  {subWingFilter === 'All' ? 'No notices yet.' : `No notices for ${subWingFilter} yet.`}
+                </p>
+              </Card>
+            );
+          })()}
         </div>
       ) : (
-        <Card className="space-y-1.5">
-          <p className="text-base text-slate-600 dark:text-slate-400">
-            No upcoming workshops or activities scheduled yet.
-          </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Looking for past fest editions? Visit the{' '}
-            <Link to="/archive" className="font-semibold text-blue-700 hover:underline dark:text-blue-400">
-              Archive
-            </Link>
-            .
-          </p>
-        </Card>
+        <div className="space-y-3">
+          {club.subClubs && club.subClubs.length > 0 ? (
+            <div className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5">
+              {['All', ...club.subClubs].map((wing) => (
+                <button
+                  key={wing}
+                  type="button"
+                  onClick={() => setSubWingFilter(wing)}
+                  className={`font-ui min-h-8 shrink-0 rounded-full border px-3 text-xs font-semibold transition-colors ${
+                    subWingFilter === wing
+                      ? 'border-[#1b4d3e] bg-[#1b4d3e] text-white dark:border-[#52997c] dark:bg-[#3f8468]'
+                      : 'glass-surface border text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  {wing}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {(() => {
+            const shownEvents =
+              subWingFilter === 'All'
+                ? clubEvents
+                : clubEvents.filter((e) => (e.subClub ?? '').toLowerCase() === subWingFilter.toLowerCase());
+            return shownEvents.length > 0 ? (
+              <>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {shownEvents.map((event) => (
+                    <EventCard key={event.id} event={event} />
+                  ))}
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Past fest activities are preserved in the{' '}
+                  <Link to="/archive" className="font-semibold text-blue-700 hover:underline dark:text-blue-400">
+                    Archive
+                  </Link>
+                  .
+                </p>
+              </>
+            ) : (
+              <Card className="space-y-1.5">
+                <p className="text-base text-slate-600 dark:text-slate-400">
+                  {subWingFilter === 'All'
+                    ? 'No upcoming workshops or activities scheduled yet.'
+                    : `No upcoming activities for ${subWingFilter} yet.`}
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Looking for past fest editions? Visit the{' '}
+                  <Link to="/archive" className="font-semibold text-blue-700 hover:underline dark:text-blue-400">
+                    Archive
+                  </Link>
+                  .
+                </p>
+              </Card>
+            );
+          })()}
+        </div>
       )}
       </div>
 

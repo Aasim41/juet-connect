@@ -5,6 +5,7 @@ import { useApp } from './useApp';
 import { AppLogo } from '../components/EntityLogo';
 import { PullToRefresh } from '../components/PullToRefresh';
 import { SearchSheet } from '../components/SearchSheet';
+import { UpdateBanner } from '../components/UpdateBanner';
 import { Button } from '../components/ui/Primitives';
 import { useToastMotion } from '../lib/animations';
 import { resolveActivePageWorld } from '../lib/pageTheme';
@@ -311,6 +312,9 @@ export function Layout() {
           </div>
         </div>
       </header>
+
+      {/* In-app Android APK update banner */}
+      <UpdateBanner />
 
       {/* Offline read-only indicator */}
       {!isOnline ? (

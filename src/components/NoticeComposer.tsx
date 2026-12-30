@@ -15,6 +15,29 @@ export interface NoticeDraft {
   poll?: PostPoll | null;
 }
 
+const NOTICE_TEMPLATES: Array<{ label: string; title: string; body: string }> = [
+  {
+    label: 'Meeting',
+    title: 'Team meeting scheduled',
+    body: 'Date: \nTime: \nVenue: \nAgenda: \n\nPlease tap Mark read once noted.',
+  },
+  {
+    label: 'Venue change',
+    title: 'Venue update',
+    body: 'Event: \nNew venue: \nTime: \nNote: ',
+  },
+  {
+    label: 'Recruitment',
+    title: 'Call for volunteers / interviews',
+    body: 'Open roles: \nDate & venue: \nForm link: \nContact: ',
+  },
+  {
+    label: 'Results',
+    title: 'Results announced',
+    body: 'Congratulations to everyone who participated.\nSelected list / link: \nNext steps: ',
+  },
+];
+
 export function NoticeComposer({
   heading,
   audienceLabelMembers,
@@ -68,6 +91,24 @@ export function NoticeComposer({
           </Button>
         ) : null}
       </div>
+
+      {!onCancelEdit ? (
+        <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5">
+          <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+            Templates:
+          </span>
+          {NOTICE_TEMPLATES.map((tpl) => (
+            <button
+              key={tpl.label}
+              type="button"
+              onClick={() => onChange({ ...draft, title: tpl.title, body: tpl.body })}
+              className="font-ui min-h-7 shrink-0 rounded-full border border-[#215e5d]/30 bg-[#d9ebe9]/70 px-2.5 text-[11px] font-semibold text-[#143d3c] hover:opacity-90 dark:border-[#5ea8a5]/35 dark:bg-[#173332] dark:text-[#b2e0dd]"
+            >
+              {tpl.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       <div className="space-y-1">
         <input
