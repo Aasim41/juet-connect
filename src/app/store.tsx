@@ -697,12 +697,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [hasSeenNotifPrompt]);
 
-  // Register native Android FCM push once signed in
+  // Register native Android FCM push once signed in (prompt once on Android 13+)
   useEffect(() => {
     if (!supabaseUserId) return;
     void flushCachedPushToken();
     void registerNativePush({
-      promptIfNeeded: false,
+      promptIfNeeded: true,
       onForeground: (title, body, url) => {
         setToast(body ? `${title}: ${body}` : title);
         if (url) {

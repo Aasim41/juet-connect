@@ -144,6 +144,13 @@ export async function registerNativePush(options?: {
 }
 
 /**
+ * Returns the cached FCM device token if this native Android session registered one.
+ */
+export function getRegisteredPushToken(): string | null {
+  return cachedDeviceToken;
+}
+
+/**
  * Re-syncs an already-obtained FCM device token after Supabase sign-in.
  */
 export async function flushCachedPushToken(): Promise<void> {

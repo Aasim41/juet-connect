@@ -202,6 +202,10 @@ export const backendApi = {
     return requireClient().rpc('get_system_health_admin');
   },
 
+  async sendTestPushSelf() {
+    return requireClient().rpc('send_test_push_self');
+  },
+
   async decideMember(clubId: string, userId: string, approve: boolean) {
     return requireClient().rpc('decide_member', {
       p_club_id: clubId,

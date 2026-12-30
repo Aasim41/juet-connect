@@ -18,7 +18,9 @@ import { useApp } from '../../app/useApp';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { ClubLogo } from '../../components/EntityLogo';
 import { Badge, Button, Card, ListStateGuard, PageHeader, StatusBadge } from '../../components/ui/Primitives';
+import { backendApi } from '../../lib/api';
 import { formatIstDateTime, formatIstTimestamp, formatPaise } from '../../lib/dates';
+import { registerNativePush, requestNotificationPermission } from '../../lib/push';
 import type { ClubAlertLevel } from '../../lib/types';
 
 export function MePage() {
@@ -41,7 +43,9 @@ export function MePage() {
     quietHours,
     isQuietNow,
     updateQuietHours,
+    showToast,
   } = useApp();
+  const [testingPush, setTestingPush] = useState(false);
 
   const [editing, setEditing] = useState(false);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
@@ -439,6 +443,59 @@ export function MePage() {
                 />
                 {quietHours.enabled ? 'On' : 'Off'}
               </label>
+            </div>
+
+            <div className="flex flex-wrap gap-2 border-t border-slate-200/80 pt-2.5 dark:border-slate-800/80">
+              <Button
+                variant="secondary"
+                className="min-h-9 px-3 text-xs"
+                onClick={() => {
+                  void requestNotificationPermission().then(async (perm) => {
+                    if (perm === 'granted') {
+                      const ok = await registerNativePush({ promptIfNeeded: true });
+                      showToast(
+                        ok
+                          ? 'Device registered for locked-screen push alerts.'
+                          : 'Permission enabled — alerts appear in your inbox.',
+                      );
+                    } else if (perm === 'denied') {
+                      showToast('Blocked in phone settings — enable Notifications for JUET Connect.');
+                    } else {
+                      showToast('Browser alerts are optional; Android APK delivers full push.');
+                    }
+                  });
+                }}
+              >
+                <Bell className="h-3.5 w-3.5" aria-hidden="true" />
+                Enable on this device
+              </Button>
+              {backendApi.isReady ? (
+                <Button
+                  variant="ghost"
+                  disabled={testingPush}
+                  className="min-h-9 px-3 text-xs"
+                  onClick={() => {
+                    setTestingPush(true);
+                    void backendApi
+                      .sendTestPushSelf()
+                      .then(({ data, error }) => {
+                        if (error) {
+                          showToast(error.message);
+                        } else {
+                          const count = (data as { device_tokens_count?: number } | null)?.device_tokens_count ?? 0;
+                          showToast(
+                            count > 0
+                              ? `Test push sent to ${count} registered device${count === 1 ? '' : 's'}.`
+                              : 'Inbox alert queued (0 phones registered yet — open v1.0.24 APK & tap Enable).',
+                          );
+                        }
+                      })
+                      .finally(() => setTestingPush(false));
+                  }}
+                >
+                  {testingPush ? 'Sending…' : 'Send test alert'}
+                </Button>
+              ) : null}
             </div>
 
             {quietHours.enabled ? (

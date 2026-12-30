@@ -160,6 +160,13 @@ Deno.serve(async (req: Request) => {
             token,
             notification: { title: notif.title, body: notif.body },
             data: { url: notif.url },
+            android: {
+              priority: 'high',
+              notification: {
+                channel_id: 'juet_default',
+                sound: 'default',
+              },
+            },
             webpush: { fcm_options: { link: notif.url } },
           },
         }),
