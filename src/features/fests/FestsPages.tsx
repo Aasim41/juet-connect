@@ -1003,8 +1003,7 @@ export function ArchivePage() {
                   <div
                     className="relative p-4"
                     style={{
-                      background:
-                        'linear-gradient(180deg, rgba(24,12,4,0.28) 0%, rgba(28,14,5,0.72) 58%, rgba(20,10,3,0.94) 100%)',
+                      backgroundColor: 'rgba(20, 10, 3, 0.78)',
                     }}
                   >
                     <div className="flex items-start justify-between gap-2">

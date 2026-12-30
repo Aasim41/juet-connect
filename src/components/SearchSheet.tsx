@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarDays, Search, Users, X } from 'lucide-react';
+import { CalendarDays, FileText, Search, Users, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../app/useApp';
 import { ClubLogo } from './EntityLogo';
@@ -12,7 +12,7 @@ export function SearchSheet({
   open: boolean;
   onClose: () => void;
 }) {
-  const { clubs, editions, events } = useApp();
+  const { clubs, editions, events, posts, memberships, managedClubIds, currentUser, role } = useApp();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -29,6 +29,11 @@ export function SearchSheet({
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const myClubIds = new Set(
+      currentUser
+        ? memberships.filter((m) => m.userId === currentUser.id && m.status === 'approved').map((m) => m.clubId)
+        : [],
+    );
     const matchedClubs = clubs
       .filter(
         (c) =>
@@ -36,9 +41,27 @@ export function SearchSheet({
           (!q ||
             c.name.toLowerCase().includes(q) ||
             c.summary.toLowerCase().includes(q) ||
-            (c.parentBody ?? '').toLowerCase().includes(q)),
+            (c.parentBody ?? '').toLowerCase().includes(q) ||
+            (c.instagramHandle ?? '').toLowerCase().includes(q) ||
+            (c.subClubs ?? []).some((s) => s.toLowerCase().includes(q))),
       )
       .slice(0, q ? 8 : 4);
+
+    const matchedPosts = q
+      ? posts
+          .filter((p) => {
+            if (!p.clubId || p.deletedAt) return false;
+            if (p.audience === 'members' && role !== 'admin' && !managedClubIds.includes(p.clubId) && !myClubIds.has(p.clubId)) {
+              return false;
+            }
+            return (
+              p.title.toLowerCase().includes(q) ||
+              p.body.toLowerCase().includes(q) ||
+              p.hostName.toLowerCase().includes(q)
+            );
+          })
+          .slice(0, 5)
+      : [];
 
     const matchedEditions = editions
       .filter(
@@ -60,8 +83,8 @@ export function SearchSheet({
       )
       .slice(0, q ? 6 : 3);
 
-    return { matchedClubs, matchedEditions, matchedEvents };
-  }, [clubs, editions, events, query]);
+    return { matchedClubs, matchedEditions, matchedEvents, matchedPosts };
+  }, [clubs, currentUser, editions, events, managedClubIds, memberships, posts, query, role]);
 
   if (!open) return null;
 
@@ -74,7 +97,8 @@ export function SearchSheet({
   const hasAny =
     results.matchedClubs.length > 0 ||
     results.matchedEditions.length > 0 ||
-    results.matchedEvents.length > 0;
+    results.matchedEvents.length > 0 ||
+    results.matchedPosts.length > 0;
 
   return (
     <div
@@ -135,6 +159,28 @@ export function SearchSheet({
                   <Badge tone={ed.status === 'archived' ? 'burgundy' : 'ochre'}>
                     {ed.status === 'archived' ? 'Archive' : ed.themeName}
                   </Badge>
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          {results.matchedPosts.length > 0 ? (
+            <div className="space-y-1.5">
+              <p className="type-overline px-1 text-[#643159] dark:text-[#bd79ae]">Notices</p>
+              {results.matchedPosts.map((post) => (
+                <button
+                  key={post.id}
+                  type="button"
+                  onClick={() => goTo(`/clubs/${post.hostSlug}`)}
+                  className="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left hover:bg-slate-100/80 dark:hover:bg-slate-800/80"
+                >
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <FileText className="h-4 w-4 shrink-0 text-[#643159] dark:text-[#bd79ae]" aria-hidden="true" />
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold">{post.title}</span>
+                      <span className="block truncate text-xs text-slate-500">{post.hostName}</span>
+                    </span>
+                  </span>
                 </button>
               ))}
             </div>

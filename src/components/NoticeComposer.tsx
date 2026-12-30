@@ -69,25 +69,35 @@ export function NoticeComposer({
         ) : null}
       </div>
 
-      <input
-        type="text"
-        required
-        maxLength={100}
-        value={draft.title}
-        onChange={(e) => onChange({ ...draft, title: e.target.value })}
-        placeholder="Short title (max 100 chars)"
-        className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-base dark:border-slate-700 dark:bg-slate-900"
-      />
+      <div className="space-y-1">
+        <input
+          type="text"
+          required
+          maxLength={100}
+          value={draft.title}
+          onChange={(e) => onChange({ ...draft, title: e.target.value })}
+          placeholder="Short title (max 100 chars)"
+          className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-base dark:border-slate-700 dark:bg-slate-900"
+        />
+        <p className="text-right font-mono-tech text-[11px] text-slate-400">
+          {draft.title.length}/100
+        </p>
+      </div>
 
-      <textarea
-        required
-        rows={4}
-        maxLength={3000}
-        value={draft.body}
-        onChange={(e) => onChange({ ...draft, body: e.target.value })}
-        placeholder="Write your notice…"
-        className="w-full rounded-xl border border-slate-300 bg-white p-3.5 text-base dark:border-slate-700 dark:bg-slate-900"
-      />
+      <div className="space-y-1">
+        <textarea
+          required
+          rows={4}
+          maxLength={3000}
+          value={draft.body}
+          onChange={(e) => onChange({ ...draft, body: e.target.value })}
+          placeholder="Write your notice… (links, emails & phone numbers become clickable automatically)"
+          className="w-full rounded-xl border border-slate-300 bg-white p-3.5 text-base dark:border-slate-700 dark:bg-slate-900"
+        />
+        <p className="text-right font-mono-tech text-[11px] text-slate-400">
+          {draft.body.length}/3000
+        </p>
+      </div>
 
       {/* Image attachment preview */}
       {draft.imageUrl ? (

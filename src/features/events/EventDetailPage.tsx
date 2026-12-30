@@ -11,6 +11,7 @@ import {
   Lock,
   MapPin,
   QrCode,
+  Share2,
   Users,
 } from 'lucide-react';
 import { QRCodeCanvas } from 'qrcode.react';
@@ -226,7 +227,7 @@ export function EventDetailPage() {
               className="relative p-4 sm:p-5"
               style={
                 event.bannerUrl || isCinema
-                  ? { background: 'linear-gradient(180deg, rgba(24,12,4,0.2) 0%, rgba(24,12,4,0.62) 55%, rgba(18,8,2,0.92) 100%)' }
+                  ? { backgroundColor: 'rgba(18, 10, 4, 0.76)' }
                   : undefined
               }
             >
@@ -273,6 +274,31 @@ export function EventDetailPage() {
                 </span>
                 <span>{event.title}</span>
               </h1>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const url = `${window.location.origin}/events/${event.id}`;
+                    if (navigator.share) {
+                      void navigator.share({ title: event.title, text: `${event.title} — ${event.hostName}`, url }).catch(() => {});
+                    } else {
+                      handleCopy(url, 'Event link');
+                    }
+                  }}
+                  className="font-ui inline-flex min-h-8 items-center gap-1.5 rounded-full bg-black/40 px-3 text-xs font-semibold text-white hover:bg-black/55"
+                >
+                  <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Share
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleCopy(event.venue, 'Venue')}
+                  className="font-ui inline-flex min-h-8 items-center gap-1.5 rounded-full bg-black/40 px-3 text-xs font-semibold text-white hover:bg-black/55"
+                >
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                  Copy venue
+                </button>
+              </div>
             </div>
             {isCinema ? <div className="world-cinema-strip" aria-hidden="true" /> : null}
           </div>

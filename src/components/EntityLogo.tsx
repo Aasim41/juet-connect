@@ -3,24 +3,34 @@ import { logoBorderColor, logoSurfaceColor } from '../lib/logoSurface';
 export function AppLogo({ size = 36 }: { size?: number }) {
   return (
     <span
-      className="flex shrink-0 items-center justify-center rounded-xl bg-[#1b4d3e] text-[#f6f4ee]"
+      className="flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#d4a24c] bg-[#1b4d3e] shadow-xs"
       style={{ width: size, height: size }}
       aria-hidden="true"
     >
-      <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill="none">
+      <svg width={size} height={size} viewBox="0 0 64 64" fill="none">
         <path
-          d="M4 19V9.5C4 6.462 6.462 4 9.5 4H14.5C17.538 4 20 6.462 20 9.5V19"
-          stroke="currentColor"
-          strokeWidth="2.2"
+          d="M14.5 47.8V28.2c0-9.7 7.8-17.5 17.5-17.5s17.5 7.8 17.5 17.5v19.6"
+          stroke="#f5f2eb"
+          strokeWidth="3.2"
           strokeLinecap="round"
         />
+        <polygon points="32,7.2 35.4,10.8 32,14.4 28.6,10.8" fill="#d4a24c" />
         <path
-          d="M8.5 19V11.5C8.5 9.567 10.067 8 12 8C13.933 8 15.5 9.567 15.5 11.5V19"
-          stroke="currentColor"
-          strokeWidth="2"
+          d="M27.8 24.8v12.2c0 3-2 5-4.8 5-1.8 0-3.3-.8-4.2-2.1"
+          stroke="#d4a24c"
+          strokeWidth="3.3"
           strokeLinecap="round"
+          strokeLinejoin="round"
         />
-        <path d="M3 19H21" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+        <path
+          d="M44.5 28.2c-1.2-2.2-3.2-3.5-5.7-3.5-3.7 0-6.5 3-6.5 7.2v2.8c0 4.2 2.8 7.2 6.5 7.2 2.5 0 4.5-1.3 5.7-3.5"
+          stroke="#f5f2eb"
+          strokeWidth="3.3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <line x1="12" y1="49.2" x2="52" y2="49.2" stroke="#f5f2eb" strokeWidth="3.2" strokeLinecap="round" />
+        <rect x="22" y="52.6" width="20" height="2.4" rx="1.2" fill="#b84a27" />
       </svg>
     </span>
   );

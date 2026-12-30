@@ -551,10 +551,13 @@ export function MyRegistrationsPage() {
 
 export function NotificationsPage() {
   const { currentUser, notifications, markNotificationRead, markAllNotificationsRead, unreadCount } = useApp();
+  const [filter, setFilter] = useState<'all' | 'unread'>('all');
+  const shown = filter === 'unread' ? notifications.filter((item) => !item.readAt) : notifications;
 
   return (
     <div className="space-y-5">
       <PageHeader
+        overline="Inbox"
         title="Notifications"
         subtitle="Your inbox works even when push alerts are off."
         action={
@@ -566,6 +569,32 @@ export function NotificationsPage() {
         }
       />
 
+      {currentUser && notifications.length > 0 ? (
+        <div className="flex gap-1.5" role="tablist" aria-label="Notification filter">
+          {(
+            [
+              { id: 'all', label: `All (${notifications.length})` },
+              { id: 'unread', label: `Unread (${unreadCount})` },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={filter === tab.id}
+              onClick={() => setFilter(tab.id)}
+              className={`font-ui min-h-8 rounded-full border px-3 text-xs font-semibold transition-colors ${
+                filter === tab.id
+                  ? 'border-[#1b4d3e] bg-[#1b4d3e] text-white dark:border-[#52997c] dark:bg-[#3f8468]'
+                  : 'glass-surface border text-slate-700 dark:text-slate-200'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       {!currentUser ? (
         <Card className="space-y-3">
           <p className="text-base text-slate-600 dark:text-slate-400">
@@ -573,18 +602,20 @@ export function NotificationsPage() {
           </p>
           <Link
             to="/onboarding?next=/notifications"
-            className="inline-flex min-h-12 items-center rounded-xl bg-blue-700 px-4 font-semibold text-white"
+            className="btn-forest inline-flex min-h-12 items-center rounded-xl px-4 font-semibold text-white"
           >
             Set up profile
           </Link>
         </Card>
-      ) : notifications.length === 0 ? (
+      ) : shown.length === 0 ? (
         <Card>
-          <p className="text-base text-slate-600 dark:text-slate-400">No notifications yet.</p>
+          <p className="text-base text-slate-600 dark:text-slate-400">
+            {filter === 'unread' ? 'All caught up — no unread alerts.' : 'No notifications yet.'}
+          </p>
         </Card>
       ) : (
         <div className="space-y-2.5">
-          {notifications.map((item) => (
+          {shown.map((item) => (
             <Link
               key={item.id}
               to={item.url}
@@ -595,15 +626,19 @@ export function NotificationsPage() {
                 className={
                   item.readAt
                     ? ''
-                    : 'border-blue-300 bg-blue-50/50 dark:border-blue-800 dark:bg-blue-950/30'
+                    : 'border-[#b84a27]/40 bg-[#f6e1d9]/45 dark:border-[#e07b55]/45 dark:bg-[#331c15]/60'
                 }
               >
                 <div className="flex items-start justify-between gap-2">
                   <h2 className="text-base font-bold">{item.title}</h2>
-                  {!item.readAt ? <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-blue-700" /> : null}
+                  {!item.readAt ? (
+                    <span className="mt-1 rounded-full bg-[#b84a27] px-2 py-0.5 text-[10px] font-bold uppercase text-white">
+                      New
+                    </span>
+                  ) : null}
                 </div>
-                <p className="mt-1 text-base text-slate-600 dark:text-slate-300">{item.body}</p>
-                <p className="mt-2 text-sm text-slate-500">{formatIstTimestamp(item.createdAt)}</p>
+                <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">{item.body}</p>
+                <p className="mt-2 text-xs text-slate-500">{formatIstTimestamp(item.createdAt)}</p>
               </Card>
             </Link>
           ))}

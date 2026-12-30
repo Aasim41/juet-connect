@@ -1,6 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="JUET Connect">
-  <rect width="512" height="512" rx="112" fill="#1b4d3e" />
-  <path d="M168 352V240c0-48.6 39.4-88 88-88s88 39.4 88 88v112" fill="none" stroke="#f5f2eb" stroke-width="34" stroke-linecap="round" />
-  <path d="M214 352v-88c0-23.2 18.8-42 42-42s42 18.8 42 42v88" fill="none" stroke="#cfa65a" stroke-width="26" stroke-linecap="round" />
-  <line x1="136" y1="352" x2="376" y2="352" stroke="#f5f2eb" stroke-width="28" stroke-linecap="round" />
+  <!-- Solid collegiate forest green shield tile (zero gradients, zero orbs) -->
+  <rect width="512" height="512" rx="108" fill="#1b4d3e" />
+  <!-- Crisp brass inner border -->
+  <rect x="28" y="28" width="456" height="456" rx="84" fill="none" stroke="#d4a24c" stroke-width="12" />
+  <!-- Campus archway crest -->
+  <path d="M116 382V226c0-77.3 62.7-140 140-140s140 62.7 140 140v156" fill="none" stroke="#f5f2eb" stroke-width="24" stroke-linecap="round" />
+  <!-- Bold keystone diamond -->
+  <polygon points="256,58 282,86 256,114 230,86" fill="#d4a24c" />
+  <!-- Balanced geometric JC campus monogram (clean breathing room) -->
+  <path d="M222 198v98c0 24-16 40-38 40-14 0-26-7-33-17" fill="none" stroke="#d4a24c" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M356 226c-10-18-26-28-46-28-30 0-52 24-52 58v22c0 34 22 58 52 58 20 0 36-10 46-28" fill="none" stroke="#f5f2eb" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Solid base plinth + terracotta accent bar -->
+  <line x1="96" y1="392" x2="416" y2="392" stroke="#f5f2eb" stroke-width="24" stroke-linecap="round" />
+  <rect x="176" y="420" width="160" height="16" rx="8" fill="#b84a27" />
 </svg>

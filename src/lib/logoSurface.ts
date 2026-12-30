@@ -3,6 +3,10 @@ const LIGHT_SURFACE_LOGOS = new Set([
   '/logos/gfg.png',
   '/logos/isf.png',
   '/logos/ce.png',
+  '/logos/gdsc.png',
+  '/logos/jyc.jpg',
+  '/logos/jyc-media.jpg',
+  '/logos/dequinox-logo.jpg',
 ]);
 
 const DARK_SURFACE_LOGOS = new Set([
@@ -12,6 +16,11 @@ const DARK_SURFACE_LOGOS = new Set([
   '/logos/multimedia.png',
   '/logos/rospinot.png',
   '/logos/mes.png',
+  '/logos/jyc-literary.jpg',
+  '/logos/edc.jpg',
+  '/logos/jyc-cultural.jpg',
+  '/logos/jyc-arts-events.jpg',
+  '/logos/jyc-sports.jpg',
 ]);
 
 /**

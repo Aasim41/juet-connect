@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
-import { ArrowLeft, Bell, BellOff, ExternalLink, Search, Users } from 'lucide-react';
+import { ArrowLeft, Bell, BellOff, ExternalLink, Search, Share2, Users, X } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '../../app/useApp';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { ClubLogo } from '../../components/EntityLogo';
 import { EventCard } from '../../components/EventCard';
+import { ImageLightbox } from '../../components/ImageLightbox';
 import { PostCard } from '../../components/PostCard';
 import { Badge, Button, Card, ListStateGuard, PageHeader } from '../../components/ui/Primitives';
 import { usePageEntrance, useTabContentMotion } from '../../lib/animations';
@@ -27,11 +28,30 @@ const UMBRELLA_NOTES: Record<string, string> = {
 };
 
 export function ClubsPage() {
-  const { clubs } = useApp();
+  const { clubs, posts, readReceipts, memberships, managedClubIds, currentUser, role } = useApp();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
   usePageEntrance(rootRef, []);
+
+  const myClubIds = new Set(
+    currentUser
+      ? memberships.filter((m) => m.userId === currentUser.id && m.status === 'approved').map((m) => m.clubId)
+      : [],
+  );
+  const myReadIds = new Set(
+    currentUser ? readReceipts.filter((r) => r.userId === currentUser.id).map((r) => r.postId) : [],
+  );
+  const unreadByClub = new Map<string, number>();
+  if (currentUser) {
+    for (const p of posts) {
+      if (!p.clubId || p.deletedAt || myReadIds.has(p.id)) continue;
+      if (p.audience === 'members' && role !== 'admin' && !managedClubIds.includes(p.clubId) && !myClubIds.has(p.clubId)) {
+        continue;
+      }
+      unreadByClub.set(p.clubId, (unreadByClub.get(p.clubId) ?? 0) + 1);
+    }
+  }
 
   const categories = ['All', 'Tech', 'Cultural', 'Literary', 'Media', 'Sports', 'Entrepreneurship'];
   const filtered = clubs.filter((club) => {
@@ -78,8 +98,18 @@ export function ClubsPage() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search clubs…"
             aria-label="Search clubs"
-            className="glass-surface min-h-10 w-full rounded-xl border pl-9 pr-3 text-sm"
+            className="glass-surface min-h-10 w-full rounded-xl border pl-9 pr-9 text-sm"
           />
+          {query ? (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              aria-label="Clear search"
+              className="absolute right-2 top-2 inline-flex h-6 w-6 items-center justify-center rounded-full text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          ) : null}
         </div>
 
         <div className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5">
@@ -138,22 +168,33 @@ export function ClubsPage() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   {groupClubs.map((club) => {
                     const catAccent = getCategoryAccent(club.category);
+                    const clubUnread = unreadByClub.get(club.id) ?? 0;
                     return (
                     <Link key={club.id} to={`/clubs/${club.slug}`} className="block">
                       <Card className="relative h-full overflow-hidden rounded-2xl p-3 pl-4 transition-all hover:-translate-y-0.5">
                         <span
-                          className={`absolute inset-y-0 left-0 w-1 ${groupAccent.stripClass}`}
+                          className={`absolute inset-y-0 left-0 w-1.5 ${groupAccent.stripClass}`}
                           aria-hidden="true"
                         />
                         <div className="flex items-start gap-3">
-                          <ClubLogo
-                            slug={club.slug}
-                            name={club.name}
-                            logoText={club.logoText}
-                            logoColor={club.logoColor}
-                            logoUrl={club.logoUrl}
-                            size={56}
-                          />
+                          <span className="relative shrink-0">
+                            <ClubLogo
+                              slug={club.slug}
+                              name={club.name}
+                              logoText={club.logoText}
+                              logoColor={club.logoColor}
+                              logoUrl={club.logoUrl}
+                              size={56}
+                            />
+                            {clubUnread > 0 ? (
+                              <span
+                                aria-label={`${clubUnread} unread`}
+                                className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-[#f7f3ea] bg-[#b84a27] px-1 text-[10px] font-bold text-white dark:border-[#1e1c19]"
+                              >
+                                {clubUnread}
+                              </span>
+                            ) : null}
+                          </span>
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <h3 className="text-base font-bold leading-tight">{club.name}</h3>
@@ -162,12 +203,17 @@ export function ClubsPage() {
                             <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm">
                               {club.summary}
                             </p>
-                            <p className="mt-1.5 flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400">
-                              <Users className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                              <span>
+                            <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+                              <span className="inline-flex items-center gap-1">
+                                <Users className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                                 {club.memberCount} members • {club.joinPolicy === 'open' ? 'Open' : 'Approval'}
                               </span>
-                            </p>
+                              {club.instagramHandle ? (
+                                <span className="font-mono-tech text-[11px] font-semibold text-[#7a2238] dark:text-[#e18da2]">
+                                  {club.instagramHandle}
+                                </span>
+                              ) : null}
+                            </div>
                           </div>
                         </div>
                       </Card>
@@ -199,10 +245,12 @@ export function ClubDetailPage() {
     joinClub,
     leaveClub,
     toggleMuteClub,
+    showToast,
   } = useApp();
 
   const [tab, setTab] = useState<'about' | 'posts' | 'activities'>('about');
   const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
+  const [logoLightboxOpen, setLogoLightboxOpen] = useState(false);
   const [nowMs] = useState(() => Date.now());
   const detailRef = useRef<HTMLDivElement | null>(null);
   const tabPanelRef = useRef<HTMLDivElement | null>(null);
@@ -267,14 +315,32 @@ export function ClubDetailPage() {
 
       <Card className="space-y-4">
         <div className="flex items-start gap-3.5">
-          <ClubLogo
-            slug={club.slug}
-            name={club.name}
-            logoText={club.logoText}
-            logoColor={club.logoColor}
-            logoUrl={club.logoUrl}
-            size={84}
-          />
+          {club.logoUrl ? (
+            <button
+              type="button"
+              onClick={() => setLogoLightboxOpen(true)}
+              aria-label={`View ${club.name} logo full size`}
+              className="shrink-0 cursor-zoom-in rounded-2xl transition-transform hover:scale-105"
+            >
+              <ClubLogo
+                slug={club.slug}
+                name={club.name}
+                logoText={club.logoText}
+                logoColor={club.logoColor}
+                logoUrl={club.logoUrl}
+                size={84}
+              />
+            </button>
+          ) : (
+            <ClubLogo
+              slug={club.slug}
+              name={club.name}
+              logoText={club.logoText}
+              logoColor={club.logoColor}
+              logoUrl={club.logoUrl}
+              size={84}
+            />
+          )}
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-bold">{club.name}</h1>
             {club.parentBody ? (
@@ -291,7 +357,15 @@ export function ClubDetailPage() {
           </div>
         </div>
 
-        {/* One primary action */}
+        {club.logoUrl && logoLightboxOpen ? (
+          <ImageLightbox
+            src={club.logoUrl}
+            alt={`${club.name} logo`}
+            onClose={() => setLogoLightboxOpen(false)}
+          />
+        ) : null}
+
+        {/* Primary actions */}
         <div className="flex flex-wrap items-center gap-2">
           {!membership ? (
             <Button onClick={handleJoin}>
@@ -324,6 +398,31 @@ export function ClubDetailPage() {
               </Button>
             </>
           )}
+          <Button
+            variant="ghost"
+            onClick={() => {
+              const url = `${window.location.origin}/clubs/${club.slug}`;
+              if (navigator.share) {
+                void navigator.share({ title: club.name, text: club.summary, url }).catch(() => {});
+              } else if (navigator.clipboard) {
+                void navigator.clipboard.writeText(url).then(() => showToast('Club link copied.'));
+              }
+            }}
+          >
+            <Share2 className="h-4 w-4" aria-hidden="true" />
+            Share
+          </Button>
+          {club.instagramUrl ? (
+            <a
+              href={club.instagramUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-ui inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#7a2238]/30 bg-[#f1dce2] px-3 text-xs font-semibold text-[#5e1528] hover:opacity-90 dark:border-[#c9617a]/40 dark:bg-[#3b1923] dark:text-[#ebb2c0]"
+            >
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              {club.instagramHandle ?? 'Instagram'}
+            </a>
+          ) : null}
         </div>
       </Card>
 
