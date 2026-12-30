@@ -78,6 +78,14 @@ export interface Club {
   memberCount: number;
 }
 
+export type ClubAlertLevel = 'all' | 'pinned_only' | 'muted';
+
+export interface QuietHours {
+  enabled: boolean;
+  start: string;
+  end: string;
+}
+
 export interface ClubMembership {
   clubId: string;
   userId: string;
@@ -88,6 +96,7 @@ export interface ClubMembership {
   role: MemberRole;
   status: MemberStatus;
   muted: boolean;
+  alertLevel?: ClubAlertLevel;
   joinedAt: string;
 }
 
@@ -206,6 +215,15 @@ export interface PostPoll {
   votes: Record<string, number>;
 }
 
+export interface PostAttachment {
+  id: string;
+  kind: 'image' | 'pdf';
+  url: string;
+  name: string;
+  sizeBytes?: number;
+  isPrivate?: boolean;
+}
+
 export interface Post {
   id: string;
   clubId: string | null;
@@ -218,10 +236,13 @@ export interface Post {
   imageUrl?: string | null;
   imageName?: string | null;
   imageIsPrivate: boolean;
+  attachments?: PostAttachment[];
   subClub?: string | null;
   audience: PostAudience;
   isPinned?: boolean;
   poll?: PostPoll | null;
+  scheduledFor?: string | null;
+  publishedAt?: string | null;
   createdAt: string;
   updatedAt: string | null;
   deletedAt: string | null;

@@ -1,8 +1,24 @@
-import { useState } from 'react';
-import { Check, Plus, Shield, UserPlus, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Activity, Check, Plus, Shield, Trash2, UserPlus, X } from 'lucide-react';
 import { useApp } from '../../app/useApp';
 import { Badge, Button, Card } from '../../components/ui/Primitives';
+import { backendApi } from '../../lib/api';
 import { formatIstTimestamp } from '../../lib/dates';
+import {
+  clearTelemetryEvents,
+  getTelemetryEvents,
+  isSentryConfigured,
+} from '../../lib/telemetry';
+import type { TelemetryEvent } from '../../lib/telemetry';
+
+interface SystemHealth {
+  pg_net_enabled: boolean;
+  pg_cron_enabled: boolean;
+  push_secret_configured: boolean;
+  cron_jobs_count: number;
+  pending_notifications_count: number;
+  device_tokens_count: number;
+}
 
 const PARENT_OPTIONS = [
   'JUET Youth Club (JYC)',
@@ -41,6 +57,25 @@ export function AdminPage() {
   const [coordName, setCoordName] = useState('');
   const [coordEmail, setCoordEmail] = useState('');
   const [domainsInput, setDomainsInput] = useState(settings.allowedEmailDomains.join(', '));
+  const [health, setHealth] = useState<SystemHealth | null>(null);
+  const [healthError, setHealthError] = useState<string | null>(null);
+  const [telemetry, setTelemetry] = useState<TelemetryEvent[]>(() => getTelemetryEvents());
+
+  useEffect(() => {
+    if (role !== 'admin' || !backendApi.isReady) return;
+    let active = true;
+    void backendApi.getSystemHealthAdmin().then(({ data, error }) => {
+      if (!active) return;
+      if (error) {
+        setHealthError('Apply migration 0011 to enable live push/cron health diagnostics.');
+      } else if (data) {
+        setHealth(data as SystemHealth);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [role]);
 
   if (role !== 'admin') {
     return (
@@ -410,6 +445,104 @@ export function AdminPage() {
             </Card>
           ))
         )}
+      </section>
+
+      {/* Backend & Push Health + Zero-PII Error Telemetry */}
+      <section className="space-y-3">
+        <h2 className="flex items-center gap-2 text-lg font-bold">
+          <Activity className="h-5 w-5 text-[#1b4d3e] dark:text-[#78be9f]" aria-hidden="true" />
+          System health &amp; diagnostics
+        </h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Card className="space-y-2.5">
+            <p className="type-overline text-slate-500 dark:text-slate-400">Push &amp; Cron (Supabase)</p>
+            {health ? (
+              <div className="space-y-1.5 text-xs">
+                <div className="flex items-center justify-between">
+                  <span>pg_net extension</span>
+                  <Badge tone={health.pg_net_enabled ? 'green' : 'red'}>
+                    {health.pg_net_enabled ? 'Enabled' : 'Off'}
+                  </Badge>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>pg_cron extension</span>
+                  <Badge tone={health.pg_cron_enabled ? 'green' : 'ochre'}>
+                    {health.pg_cron_enabled ? 'Enabled' : 'Off'}
+                  </Badge>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>Vault push_webhook_secret</span>
+                  <Badge tone={health.push_secret_configured ? 'green' : 'ochre'}>
+                    {health.push_secret_configured ? 'Configured' : 'Missing'}
+                  </Badge>
+                </div>
+                <div className="flex items-center justify-between border-t border-slate-100 pt-1.5 dark:border-slate-800">
+                  <span>Active cron jobs</span>
+                  <span className="font-mono-tech font-bold">{health.cron_jobs_count}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>Pending pushes</span>
+                  <span className="font-mono-tech font-bold">{health.pending_notifications_count}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>Registered devices</span>
+                  <span className="font-mono-tech font-bold">{health.device_tokens_count}</span>
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                {healthError ?? (backendApi.isReady ? 'Loading health status…' : 'Offline preview mode.')}
+              </p>
+            )}
+          </Card>
+
+          <Card className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="type-overline text-slate-500 dark:text-slate-400">
+                Error telemetry (no PII)
+              </p>
+              {telemetry.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearTelemetryEvents();
+                    setTelemetry([]);
+                  }}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 hover:underline dark:text-rose-400"
+                >
+                  <Trash2 className="h-3 w-3" aria-hidden="true" />
+                  Clear
+                </button>
+              ) : null}
+            </div>
+            <div className="flex items-center justify-between text-xs">
+              <span>Sentry DSN forwarding</span>
+              <Badge tone={isSentryConfigured() ? 'green' : 'neutral'}>
+                {isSentryConfigured() ? 'Connected' : 'Local only'}
+              </Badge>
+            </div>
+            {telemetry.length === 0 ? (
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                No runtime errors captured on this device.
+              </p>
+            ) : (
+              <ul className="max-h-40 space-y-1.5 overflow-y-auto text-[11px]">
+                {telemetry.slice(0, 6).map((ev) => (
+                  <li
+                    key={ev.id}
+                    className="rounded-lg bg-slate-100/80 px-2.5 py-1.5 dark:bg-slate-800/70"
+                  >
+                    <p className="font-mono-tech font-semibold text-slate-800 dark:text-slate-100">
+                      {ev.kind} • {ev.route}
+                    </p>
+                    <p className="truncate text-slate-600 dark:text-slate-300">{ev.message}</p>
+                    <p className="text-[10px] text-slate-400">{formatIstTimestamp(ev.timestamp)}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </div>
       </section>
 
       {/* Audit log */}

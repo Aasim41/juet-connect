@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   Bell,
+  BellOff,
   ChevronRight,
   LogIn,
   LogOut,
@@ -18,6 +19,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { ClubLogo } from '../../components/EntityLogo';
 import { Badge, Button, Card, ListStateGuard, PageHeader, StatusBadge } from '../../components/ui/Primitives';
 import { formatIstDateTime, formatIstTimestamp, formatPaise } from '../../lib/dates';
+import type { ClubAlertLevel } from '../../lib/types';
 
 export function MePage() {
   const navigate = useNavigate();
@@ -35,6 +37,10 @@ export function MePage() {
     themeMode,
     setThemeMode,
     updateProfile,
+    setClubAlertLevel,
+    quietHours,
+    isQuietNow,
+    updateQuietHours,
   } = useApp();
 
   const [editing, setEditing] = useState(false);
@@ -405,6 +411,110 @@ export function MePage() {
                   Submit for admin approval
                 </Button>
               </form>
+            ) : null}
+          </Card>
+
+          {/* Alerts & Quiet Hours */}
+          <Card className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="flex items-center gap-1.5 font-bold">
+                  {quietHours.enabled ? (
+                    <BellOff className="h-4 w-4 text-[#643159] dark:text-[#d99ac9]" aria-hidden="true" />
+                  ) : (
+                    <Bell className="h-4 w-4 text-[#1b4d3e] dark:text-[#78be9f]" aria-hidden="true" />
+                  )}
+                  Alerts &amp; Quiet hours
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Silence pushes during exams or sleep (IST).
+                </p>
+              </div>
+              <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold">
+                <input
+                  type="checkbox"
+                  checked={quietHours.enabled}
+                  onChange={(e) => updateQuietHours({ ...quietHours, enabled: e.target.checked })}
+                  className="h-4 w-4"
+                />
+                {quietHours.enabled ? 'On' : 'Off'}
+              </label>
+            </div>
+
+            {quietHours.enabled ? (
+              <div className="space-y-2 border-t border-slate-200/80 pt-2.5 dark:border-slate-800/80">
+                <div className="grid grid-cols-2 gap-2.5">
+                  <label className="block space-y-1">
+                    <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                      Start (IST)
+                    </span>
+                    <input
+                      type="time"
+                      value={quietHours.start}
+                      onChange={(e) => updateQuietHours({ ...quietHours, start: e.target.value })}
+                      className="min-h-10 w-full rounded-xl border border-slate-300 bg-white px-2.5 text-sm dark:border-slate-700 dark:bg-slate-900"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                      End (IST)
+                    </span>
+                    <input
+                      type="time"
+                      value={quietHours.end}
+                      onChange={(e) => updateQuietHours({ ...quietHours, end: e.target.value })}
+                      className="min-h-10 w-full rounded-xl border border-slate-300 bg-white px-2.5 text-sm dark:border-slate-700 dark:bg-slate-900"
+                    />
+                  </label>
+                </div>
+                {isQuietNow ? (
+                  <p className="rounded-lg bg-[#eedee9]/70 px-2.5 py-1.5 text-xs font-semibold text-[#4d2043] dark:bg-[#341c2f] dark:text-[#e5b7db]">
+                    Quiet hours are active right now — alerts deliver silently to your inbox.
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+
+            {myClubs.length > 0 ? (
+              <div className="space-y-2 border-t border-slate-200/80 pt-2.5 dark:border-slate-800/80">
+                <p className="type-overline text-slate-500 dark:text-slate-400">Per-club alerts</p>
+                {myClubs.map(({ club, membership }) => {
+                  const level: ClubAlertLevel =
+                    membership.alertLevel ?? (membership.muted ? 'muted' : 'all');
+                  return (
+                    <div
+                      key={`alert-${club.id}`}
+                      className="flex flex-wrap items-center justify-between gap-2 text-xs"
+                    >
+                      <span className="truncate font-semibold text-slate-800 dark:text-slate-200">
+                        {club.name}
+                      </span>
+                      <div className="flex gap-1 rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800">
+                        {(
+                          [
+                            { id: 'all', label: 'All' },
+                            { id: 'pinned_only', label: 'Pinned' },
+                            { id: 'muted', label: 'Muted' },
+                          ] as const
+                        ).map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setClubAlertLevel(club.id, opt.id)}
+                            className={`font-ui min-h-7 rounded-md px-2 text-[11px] font-semibold transition-colors ${
+                              level === opt.id
+                                ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white'
+                                : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             ) : null}
           </Card>
 

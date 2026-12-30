@@ -1,6 +1,7 @@
 import { Component } from 'react';
 import type { ReactNode } from 'react';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
+import { reportError } from '../lib/telemetry';
 
 interface State {
   hasError: boolean;
@@ -15,6 +16,10 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
       hasError: true,
       message: error.message || 'An unexpected error occurred.',
     };
+  }
+
+  componentDidCatch(error: Error) {
+    reportError('react_error', error);
   }
 
   handleReload = () => {

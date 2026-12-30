@@ -5,6 +5,12 @@ on:
     branches: [main]
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      build_aab:
+        description: 'Also build signed Play Store AAB (app-release.aab)'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -14,16 +20,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Node.js 24
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
 
       - name: Setup Java 21 (Temurin)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -47,6 +53,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
         run: |
           npm run typecheck
           npm run lint
@@ -79,6 +86,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          BUILD_AAB: ${{ inputs.build_aab || 'false' }}
         run: |
           chmod +x gradlew
           if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ]; then
@@ -87,13 +95,17 @@ jobs:
             ./gradlew assembleRelease --no-daemon
             echo "apk_path=android/app/build/outputs/apk/release/app-release.apk" >> "$GITHUB_OUTPUT"
             echo "mode=Signed Release" >> "$GITHUB_OUTPUT"
+            if [ "$BUILD_AAB" = "true" ]; then
+              ./gradlew bundleRelease --no-daemon
+              echo "aab_path=android/app/build/outputs/bundle/release/app-release.aab" >> "$GITHUB_OUTPUT"
+            fi
           else
             ./gradlew assembleDebug --no-daemon
             echo "apk_path=android/app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_OUTPUT"
             echo "mode=Debug" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Rename APK for release
+      - name: Rename artifacts for release
         id: apk
         run: |
           VERSION="v1.0.${{ github.run_number }}"
@@ -101,12 +113,25 @@ jobs:
           cp "${{ steps.build_apk.outputs.apk_path }}" "$APK_NAME"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "file=$APK_NAME" >> "$GITHUB_OUTPUT"
+          if [ -n "${{ steps.build_apk.outputs.aab_path }}" ] && [ -f "${{ steps.build_apk.outputs.aab_path }}" ]; then
+            AAB_NAME="juet-connect-${VERSION}.aab"
+            cp "${{ steps.build_apk.outputs.aab_path }}" "$AAB_NAME"
+            echo "aab_file=$AAB_NAME" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: ${{ steps.apk.outputs.file }}
           path: ${{ steps.apk.outputs.file }}
+          retention-days: 30
+
+      - name: Upload optional Play Store AAB artifact
+        if: steps.apk.outputs.aab_file != ''
+        uses: actions/upload-artifact@v5
+        with:
+          name: ${{ steps.apk.outputs.aab_file }}
+          path: ${{ steps.apk.outputs.aab_file }}
           retention-days: 30
 
       - name: Publish GitHub Release with APK
@@ -115,7 +140,7 @@ jobs:
           tag_name: ${{ steps.apk.outputs.version }}
           name: JUET Connect ${{ steps.apk.outputs.version }}
           body: |
-            Automated Android APK build for **JUET Connect** (`${{ github.sha }}`).
+            Automated Android build (`${{ steps.build_apk.outputs.mode }}`) for **JUET Connect** (`${{ github.sha }}`).
 
             ### Install
             1. Download `${{ steps.apk.outputs.file }}` below on your Android phone.

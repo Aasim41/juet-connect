@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BarChart3, CheckCheck, ExternalLink, Eye, Flag, Lock, MessageSquare, Pin, Send, Share2, Trash2 } from 'lucide-react';
+import { BarChart3, CalendarClock, CheckCheck, ChevronLeft, ChevronRight, Download, ExternalLink, Eye, FileText, Flag, Lock, MessageSquare, Pin, Send, Share2, Trash2 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../app/useApp';
 import { getHostAccent } from '../lib/categoryColors';
@@ -71,8 +71,21 @@ export function PostCard({
   const [repliesOpen, setRepliesOpen] = useState(false);
   const [readsOpen, setReadsOpen] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [carouselIdx, setCarouselIdx] = useState(0);
   const [replyText, setReplyText] = useState('');
+  const [renderNow] = useState(() => Date.now());
   const isDeleted = Boolean(post.deletedAt);
+  const isScheduled = Boolean(
+    post.scheduledFor && !post.publishedAt && new Date(post.scheduledFor).getTime() > renderNow,
+  );
+  const imageItems =
+    post.attachments && post.attachments.some((a) => a.kind === 'image')
+      ? post.attachments.filter((a) => a.kind === 'image')
+      : post.imageUrl
+        ? [{ id: 'legacy-img', kind: 'image' as const, url: post.imageUrl, name: post.imageName ?? post.title, isPrivate: post.imageIsPrivate }]
+        : [];
+  const pdfItems = (post.attachments ?? []).filter((a) => a.kind === 'pdf');
+  const activeImg = imageItems[Math.min(carouselIdx, Math.max(0, imageItems.length - 1))];
 
   const postReplies = replies.filter((r) => r.postId === post.id);
   const postReads = readReceipts
@@ -160,6 +173,12 @@ export function PostCard({
             {post.updatedAt ? <span className="italic">(edited)</span> : null}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
+            {isScheduled && post.scheduledFor ? (
+              <Badge tone="ochre">
+                <CalendarClock className="h-3 w-3" aria-hidden="true" />
+                Scheduled {formatIstTimestamp(post.scheduledFor)}
+              </Badge>
+            ) : null}
             {post.isPinned ? (
               <Badge tone="terracotta">
                 <Pin className="h-3 w-3" aria-hidden="true" />
@@ -212,25 +231,65 @@ export function PostCard({
           </div>
         ) : null}
 
-        {post.imageUrl ? (
+        {imageItems.length > 0 && activeImg ? (
           <div className="mt-3 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-900">
-            <button
-              type="button"
-              onClick={() => setLightboxOpen(true)}
-              aria-label="Open full-size image"
-              className="block w-full cursor-zoom-in"
-            >
-              <img
-                src={post.imageUrl}
-                alt={post.title}
-                loading="lazy"
-                decoding="async"
-                className="aspect-[16/10] max-h-[420px] w-full object-contain"
-              />
-            </button>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setLightboxOpen(true)}
+                aria-label={`Open image ${carouselIdx + 1} of ${imageItems.length}`}
+                className="block w-full cursor-zoom-in"
+              >
+                <img
+                  src={activeImg.url}
+                  alt={activeImg.name || post.title}
+                  loading="lazy"
+                  decoding="async"
+                  className="aspect-[16/10] max-h-[420px] w-full object-contain"
+                />
+              </button>
+              {imageItems.length > 1 ? (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Previous photo"
+                    onClick={() => setCarouselIdx((i) => (i - 1 + imageItems.length) % imageItems.length)}
+                    className="absolute left-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/65 text-white hover:bg-black/80"
+                  >
+                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Next photo"
+                    onClick={() => setCarouselIdx((i) => (i + 1) % imageItems.length)}
+                    className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/65 text-white hover:bg-black/80"
+                  >
+                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <span className="font-mono-tech absolute right-2 top-2 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-white">
+                    {carouselIdx + 1}/{imageItems.length}
+                  </span>
+                  <div className="flex items-center justify-center gap-1.5 border-t border-slate-200/80 bg-white/90 py-1.5 dark:border-slate-800 dark:bg-slate-900/90">
+                    {imageItems.map((img, i) => (
+                      <button
+                        key={img.id}
+                        type="button"
+                        aria-label={`View photo ${i + 1}`}
+                        onClick={() => setCarouselIdx(i)}
+                        className={`h-2 rounded-full transition-all ${
+                          i === carouselIdx
+                            ? 'w-5 bg-[#1b4d3e] dark:bg-[#52997c]'
+                            : 'w-2 bg-slate-300 dark:bg-slate-600'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </>
+              ) : null}
+            </div>
             {post.imageIsPrivate ? (
               <div className="flex items-center justify-between border-t border-slate-200 bg-white px-3 py-2 text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
-                <span>{post.imageName ?? 'Private attachment'}</span>
+                <span className="truncate">{activeImg.name ?? 'Private attachment'}</span>
                 <Badge tone="slate">
                   <Lock className="h-3.5 w-3.5" aria-hidden="true" />
                   Private
@@ -240,10 +299,38 @@ export function PostCard({
           </div>
         ) : null}
 
-        {post.imageUrl && lightboxOpen ? (
+        {pdfItems.length > 0 ? (
+          <div className="mt-2.5 space-y-1.5">
+            {pdfItems.map((pdf) => (
+              <a
+                key={pdf.id}
+                href={pdf.url}
+                download={pdf.name}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-[#7a2238]/30 bg-[#f1dce2]/40 px-3 py-2 text-xs font-semibold text-[#5e1528] hover:opacity-90 dark:border-[#c9617a]/35 dark:bg-[#3b1923]/40 dark:text-[#ebb2c0]"
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{pdf.name}</span>
+                  {pdf.sizeBytes ? (
+                    <span className="font-mono-tech shrink-0 text-[10px] opacity-80">
+                      {Math.max(1, Math.round(pdf.sizeBytes / 1024))} KB
+                    </span>
+                  ) : null}
+                </span>
+                <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+              </a>
+            ))}
+          </div>
+        ) : null}
+
+        {imageItems.length > 0 && activeImg && lightboxOpen ? (
           <ImageLightbox
-            src={post.imageUrl}
-            alt={post.title}
+            src={activeImg.url}
+            alt={activeImg.name || post.title}
+            images={imageItems.map((img) => ({ url: img.url, alt: img.name || post.title }))}
+            initialIndex={carouselIdx}
             onClose={() => setLightboxOpen(false)}
           />
         ) : null}

@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
-import { BarChart3, ImagePlus, Lock, Pin, Plus, X } from 'lucide-react';
+import { BarChart3, CalendarClock, FileText, ImagePlus, Lock, Pin, Plus, X } from 'lucide-react';
 import { compressImageToWebp } from '../lib/image';
 import { Button } from './ui/Primitives';
-import type { PostAudience, PostPoll } from '../lib/types';
+import type { PostAttachment, PostAudience, PostPoll } from '../lib/types';
 
 export interface NoticeDraft {
   title: string;
@@ -11,9 +11,14 @@ export interface NoticeDraft {
   subClub?: string;
   imageUrl: string | null;
   imageName: string | null;
+  attachments?: PostAttachment[];
+  scheduledFor?: string;
   isPinned?: boolean;
   poll?: PostPoll | null;
 }
+
+const MAX_IMAGES = 4;
+const MAX_PDF_BYTES = 2 * 1024 * 1024; // 2 MB
 
 const NOTICE_TEMPLATES: Array<{ label: string; title: string; body: string }> = [
   {
@@ -58,27 +63,97 @@ export function NoticeComposer({
   onCancelEdit?: () => void;
 }) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const pdfInputRef = useRef<HTMLInputElement | null>(null);
   const [compressing, setCompressing] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
   const [pollOpen, setPollOpen] = useState(Boolean(draft.poll));
+  const [scheduleOpen, setScheduleOpen] = useState(Boolean(draft.scheduledFor));
+
+  const currentAttachments = draft.attachments ?? [];
+  const imageAttachments = currentAttachments.filter((a) => a.kind === 'image');
+  const pdfAttachments = currentAttachments.filter((a) => a.kind === 'pdf');
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(e.target.files ?? []);
+    if (files.length === 0) return;
     setImageError(null);
+    const remaining = MAX_IMAGES - imageAttachments.length;
+    if (remaining <= 0) {
+      setImageError(`You can attach up to ${MAX_IMAGES} photos per notice.`);
+      e.target.value = '';
+      return;
+    }
     setCompressing(true);
     try {
-      const compressed = await compressImageToWebp(file);
+      const added: PostAttachment[] = [];
+      for (const file of files.slice(0, remaining)) {
+        const compressed = await compressImageToWebp(file);
+        added.push({
+          id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          kind: 'image',
+          url: compressed.dataUrl,
+          name: compressed.name,
+        });
+      }
+      const nextAttachments = [...currentAttachments, ...added];
+      const firstImg = nextAttachments.find((a) => a.kind === 'image');
       onChange({
         ...draft,
-        imageUrl: compressed.dataUrl,
-        imageName: compressed.name,
+        attachments: nextAttachments,
+        imageUrl: firstImg?.url ?? null,
+        imageName: firstImg?.name ?? null,
       });
     } catch (err) {
       setImageError(err instanceof Error ? err.message : 'Could not attach image.');
     } finally {
       setCompressing(false);
+      e.target.value = '';
     }
+  };
+
+  const handlePdfChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImageError(null);
+    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+      setImageError('Only PDF files (.pdf) are supported for circulars.');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > MAX_PDF_BYTES) {
+      setImageError('PDF circular must be 2 MB or smaller.');
+      e.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') return;
+      const pdfAtt: PostAttachment = {
+        id: `pdf-${Date.now()}`,
+        kind: 'pdf',
+        url: reader.result,
+        name: file.name,
+        sizeBytes: file.size,
+      };
+      const withoutOldPdf = currentAttachments.filter((a) => a.kind !== 'pdf');
+      onChange({
+        ...draft,
+        attachments: [...withoutOldPdf, pdfAtt],
+      });
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const removeAttachment = (id: string) => {
+    const nextAttachments = currentAttachments.filter((a) => a.id !== id);
+    const firstImg = nextAttachments.find((a) => a.kind === 'image');
+    onChange({
+      ...draft,
+      attachments: nextAttachments,
+      imageUrl: firstImg?.url ?? null,
+      imageName: firstImg?.name ?? null,
+    });
   };
 
   return (
@@ -140,8 +215,31 @@ export function NoticeComposer({
         </p>
       </div>
 
-      {/* Image attachment preview */}
-      {draft.imageUrl ? (
+      {/* Multi-image & PDF attachments preview */}
+      {imageAttachments.length > 0 ? (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {imageAttachments.map((img) => (
+            <div
+              key={img.id}
+              className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800"
+            >
+              <img
+                src={img.url}
+                alt={img.name}
+                className="aspect-[4/3] w-full object-cover"
+              />
+              <button
+                type="button"
+                onClick={() => removeAttachment(img.id)}
+                aria-label={`Remove ${img.name}`}
+                className="absolute right-1.5 top-1.5 inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white hover:bg-rose-700"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          ))}
+        </div>
+      ) : draft.imageUrl ? (
         <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800">
           <img
             src={draft.imageUrl}
@@ -167,6 +265,31 @@ export function NoticeComposer({
           </div>
         </div>
       ) : null}
+
+      {pdfAttachments.map((pdf) => (
+        <div
+          key={pdf.id}
+          className="flex items-center justify-between gap-2 rounded-xl border border-[#7a2238]/30 bg-[#f1dce2]/40 px-3 py-2 text-xs dark:border-[#c9617a]/35 dark:bg-[#3b1923]/40"
+        >
+          <span className="flex min-w-0 items-center gap-2 font-semibold text-[#5e1528] dark:text-[#ebb2c0]">
+            <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">{pdf.name}</span>
+            {pdf.sizeBytes ? (
+              <span className="shrink-0 font-mono-tech text-[10px] opacity-80">
+                {Math.max(1, Math.round(pdf.sizeBytes / 1024))} KB
+              </span>
+            ) : null}
+          </span>
+          <button
+            type="button"
+            onClick={() => removeAttachment(pdf.id)}
+            aria-label="Remove attached PDF"
+            className="rounded-lg p-1 text-slate-600 hover:text-rose-700 dark:text-slate-300"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      ))}
 
       <div className="flex flex-wrap items-center gap-2">
         <select
@@ -199,18 +322,38 @@ export function NoticeComposer({
           ref={fileInputRef}
           type="file"
           accept="image/*"
+          multiple
           onChange={handleFileChange}
           className="sr-only"
           id={`notice-image-${heading.replace(/\s+/g, '-').toLowerCase()}`}
         />
         <Button
           variant="secondary"
-          disabled={compressing}
+          disabled={compressing || imageAttachments.length >= MAX_IMAGES}
           onClick={() => fileInputRef.current?.click()}
           className="min-h-10 px-3 text-sm"
         >
           <ImagePlus className="h-4 w-4" aria-hidden="true" />
-          {compressing ? 'Compressing…' : draft.imageUrl ? 'Replace photo' : 'Attach photo'}
+          {compressing
+            ? 'Compressing…'
+            : `Photos (${imageAttachments.length}/${MAX_IMAGES})`}
+        </Button>
+
+        <input
+          ref={pdfInputRef}
+          type="file"
+          accept="application/pdf,.pdf"
+          onChange={handlePdfChange}
+          className="sr-only"
+          id={`notice-pdf-${heading.replace(/\s+/g, '-').toLowerCase()}`}
+        />
+        <Button
+          variant="secondary"
+          onClick={() => pdfInputRef.current?.click()}
+          className="min-h-10 px-3 text-sm"
+        >
+          <FileText className="h-4 w-4" aria-hidden="true" />
+          {pdfAttachments.length > 0 ? 'Replace PDF' : 'Attach PDF'}
         </Button>
       </div>
 
@@ -220,7 +363,7 @@ export function NoticeComposer({
         </p>
       ) : null}
 
-      {/* Pin & Quick poll controls */}
+      {/* Pin, Schedule & Quick poll controls */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2 dark:border-slate-800 dark:bg-slate-900/50">
         <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
           <input
@@ -232,26 +375,67 @@ export function NoticeComposer({
           <Pin className="h-3.5 w-3.5 text-[#b84a27] dark:text-[#e07b55]" aria-hidden="true" />
           Pin to top
         </label>
-        <button
-          type="button"
-          onClick={() => {
-            if (pollOpen) {
-              setPollOpen(false);
-              onChange({ ...draft, poll: null });
-            } else {
-              setPollOpen(true);
-              onChange({
-                ...draft,
-                poll: { question: '', options: ['Yes', 'No'], votes: {} },
-              });
-            }
-          }}
-          className="font-ui inline-flex items-center gap-1 rounded-full bg-[#d9ebe9] px-2.5 py-1 text-[11px] font-semibold text-[#154241] dark:bg-[#173332] dark:text-[#a8dcd9]"
-        >
-          <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
-          {pollOpen ? 'Remove poll' : 'Add poll / RSVP'}
-        </button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {!onCancelEdit ? (
+            <button
+              type="button"
+              onClick={() => {
+                if (scheduleOpen) {
+                  setScheduleOpen(false);
+                  onChange({ ...draft, scheduledFor: '' });
+                } else {
+                  setScheduleOpen(true);
+                }
+              }}
+              className={`font-ui inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                scheduleOpen
+                  ? 'bg-[#c2841f] text-white'
+                  : 'bg-[#f5e8cc] text-[#6d4506] dark:bg-[#3b2c12] dark:text-[#f2cf84]'
+              }`}
+            >
+              <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
+              {scheduleOpen ? 'Cancel schedule' : 'Schedule'}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => {
+              if (pollOpen) {
+                setPollOpen(false);
+                onChange({ ...draft, poll: null });
+              } else {
+                setPollOpen(true);
+                onChange({
+                  ...draft,
+                  poll: { question: '', options: ['Yes', 'No'], votes: {} },
+                });
+              }
+            }}
+            className="font-ui inline-flex items-center gap-1 rounded-full bg-[#d9ebe9] px-2.5 py-1 text-[11px] font-semibold text-[#154241] dark:bg-[#173332] dark:text-[#a8dcd9]"
+          >
+            <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
+            {pollOpen ? 'Remove poll' : 'Add poll / RSVP'}
+          </button>
+        </div>
       </div>
+
+      {scheduleOpen && !onCancelEdit ? (
+        <label className="block space-y-1 rounded-xl border border-[#c2841f]/35 bg-[#f5e8cc]/40 p-3 dark:border-[#e2b04b]/35 dark:bg-[#3b2c12]/40">
+          <span className="flex items-center gap-1.5 text-xs font-bold text-[#6d4506] dark:text-[#f2cf84]">
+            <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
+            Publish time (IST)
+          </span>
+          <input
+            type="datetime-local"
+            value={draft.scheduledFor ?? ''}
+            onChange={(e) => onChange({ ...draft, scheduledFor: e.target.value })}
+            className="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
+          />
+          <span className="block text-[11px] text-[#6d4506]/85 dark:text-[#f2cf84]/85">
+            Hidden from students until this IST time; appears in Manage immediately.
+          </span>
+        </label>
+      ) : null}
 
       {pollOpen && draft.poll ? (
         <div className="space-y-2 rounded-xl border border-[#215e5d]/30 bg-[#d9ebe9]/30 p-3 dark:border-[#5ea8a5]/30 dark:bg-[#173332]/40">

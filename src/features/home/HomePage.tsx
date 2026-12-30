@@ -45,7 +45,19 @@ export function HomePage() {
   );
   const mutedClubIds = new Set(
     currentUser
-      ? memberships.filter((m) => m.userId === currentUser.id && m.muted).map((m) => m.clubId)
+      ? memberships
+          .filter(
+            (m) =>
+              m.userId === currentUser.id && (m.muted || m.alertLevel === 'muted'),
+          )
+          .map((m) => m.clubId)
+      : [],
+  );
+  const pinnedOnlyClubIds = new Set(
+    currentUser
+      ? memberships
+          .filter((m) => m.userId === currentUser.id && m.alertLevel === 'pinned_only')
+          .map((m) => m.clubId)
       : [],
   );
 
@@ -69,7 +81,17 @@ export function HomePage() {
   const allAccessiblePosts = posts.filter((post) => {
     if (!post.clubId) return false;
     if (post.deletedAt && role !== 'admin') return false;
+    if (
+      post.scheduledFor &&
+      !post.publishedAt &&
+      new Date(post.scheduledFor).getTime() > nowMs &&
+      role !== 'admin' &&
+      !managedClubIds.includes(post.clubId)
+    ) {
+      return false;
+    }
     if (mutedClubIds.has(post.clubId)) return false;
+    if (pinnedOnlyClubIds.has(post.clubId) && !post.isPinned) return false;
     if (post.audience === 'members') {
       if (role === 'admin') return true;
       if (managedClubIds.includes(post.clubId)) return true;

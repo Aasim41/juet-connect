@@ -60,6 +60,7 @@ import type {
   AppSettings,
   AuditLogEntry,
   Club,
+  ClubAlertLevel,
   ClubMembership,
   CustomQuestion,
   EditionStatus,
@@ -69,11 +70,13 @@ import type {
   FestEdition,
   FestTheme,
   Post,
+  PostAttachment,
   PostAudience,
   PostPoll,
   PostReadReceipt,
   PostReply,
   Profile,
+  QuietHours,
   Registration,
   ReportItem,
   RequestedRole,
@@ -105,6 +108,33 @@ const AUDIT_STORAGE_KEY = 'juet-connect-v2-audit';
 const CLUBS_STORAGE_KEY = 'juet-connect-v2-clubs';
 const EDITIONS_STORAGE_KEY = 'juet-connect-v2-editions';
 const ROLE_REQUESTS_STORAGE_KEY = 'juet-connect-v2-role-requests';
+const QUIET_HOURS_STORAGE_KEY = 'juet-connect-v2-quiet-hours';
+const DEFAULT_QUIET_HOURS: QuietHours = { enabled: false, start: '23:00', end: '07:00' };
+
+function isWithinQuietHours(qh: QuietHours): boolean {
+  if (!qh.enabled) return false;
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Kolkata',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).formatToParts(new Date());
+    const hh = Number(parts.find((p) => p.type === 'hour')?.value ?? '0');
+    const mm = Number(parts.find((p) => p.type === 'minute')?.value ?? '0');
+    const nowMin = hh * 60 + mm;
+    const [sh, sm] = qh.start.split(':').map((n) => Number(n) || 0);
+    const [eh, em] = qh.end.split(':').map((n) => Number(n) || 0);
+    const startMin = sh * 60 + sm;
+    const endMin = eh * 60 + em;
+    if (startMin === endMin) return false;
+    return startMin < endMin
+      ? nowMin >= startMin && nowMin < endMin
+      : nowMin >= startMin || nowMin < endMin;
+  } catch {
+    return false;
+  }
+}
 
 function loadJson<T>(key: string, fallback: T): T {
   try {
@@ -191,6 +221,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     loadJson<RoleRequest[]>(ROLE_REQUESTS_STORAGE_KEY, INITIAL_ROLE_REQUESTS),
   );
   const [settings, setSettings] = useState<AppSettings>(INITIAL_SETTINGS);
+  const [quietHours, setQuietHours] = useState<QuietHours>(() =>
+    loadJson<QuietHours>(QUIET_HOURS_STORAGE_KEY, DEFAULT_QUIET_HOURS),
+  );
+  const isQuietNow = useMemo(() => isWithinQuietHours(quietHours), [quietHours]);
   const [reportedKeys, setReportedKeys] = useState<Set<string>>(() => new Set());
   const [supabaseUserId, setSupabaseUserId] = useState<string | null>(null);
   const [organiserEditionIds, setOrganiserEditionIds] = useState<string[]>([]);
@@ -994,17 +1028,60 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!currentUser) return;
       const existing = memberships.find((m) => m.clubId === clubId && m.userId === currentUser.id);
       const nextMuted = existing ? !existing.muted : true;
+      const nextLevel: ClubAlertLevel = nextMuted ? 'muted' : 'all';
       if (backendApi.isReady && supabaseUserId) {
-        void backendApi.toggleMuteClub(clubId, supabaseUserId, nextMuted);
+        void backendApi.setClubAlertLevel(clubId, supabaseUserId, nextLevel);
       }
       setMemberships((prev) =>
         prev.map((m) =>
-          m.clubId === clubId && m.userId === currentUser.id ? { ...m, muted: nextMuted } : m,
+          m.clubId === clubId && m.userId === currentUser.id
+            ? { ...m, muted: nextMuted, alertLevel: nextLevel }
+            : m,
         ),
       );
       showToast('Notification setting updated.');
     },
     [currentUser, memberships, showToast, supabaseUserId],
+  );
+
+  const setClubAlertLevel = useCallback(
+    (clubId: string, level: ClubAlertLevel) => {
+      if (!currentUser) return;
+      if (backendApi.isReady && supabaseUserId) {
+        void backendApi.setClubAlertLevel(clubId, supabaseUserId, level);
+      }
+      setMemberships((prev) =>
+        prev.map((m) =>
+          m.clubId === clubId && m.userId === currentUser.id
+            ? { ...m, muted: level === 'muted', alertLevel: level }
+            : m,
+        ),
+      );
+      showToast(
+        level === 'all'
+          ? 'All club notices enabled.'
+          : level === 'pinned_only'
+            ? 'Only pinned notices & events will alert you.'
+            : 'Club alerts muted.',
+      );
+    },
+    [currentUser, showToast, supabaseUserId],
+  );
+
+  const updateQuietHours = useCallback(
+    (next: QuietHours) => {
+      setQuietHours(next);
+      saveJson(QUIET_HOURS_STORAGE_KEY, next);
+      if (backendApi.isReady && supabaseUserId) {
+        void backendApi.updateQuietHours(supabaseUserId, next);
+      }
+      showToast(
+        next.enabled
+          ? `Quiet hours saved (${next.start}–${next.end} IST).`
+          : 'Quiet hours turned off.',
+      );
+    },
+    [showToast, supabaseUserId],
   );
 
   const decideMember = useCallback(
@@ -1360,12 +1437,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
       subClub?: string | null;
       imageUrl?: string | null;
       imageName?: string | null;
+      attachments?: PostAttachment[];
       isPinned?: boolean;
       poll?: PostPoll | null;
+      scheduledFor?: string | null;
     }) => {
       const club = clubs.find((c) => c.id === params.clubId);
       if (!club) return;
-      const hasImage = Boolean(params.imageUrl);
+      const attachments = params.attachments ?? [];
+      const primaryImage =
+        params.imageUrl ?? attachments.find((a) => a.kind === 'image')?.url ?? null;
+      const primaryImageName =
+        params.imageName ?? attachments.find((a) => a.kind === 'image')?.name ?? null;
+      const isFutureScheduled = Boolean(
+        params.scheduledFor && new Date(params.scheduledFor).getTime() > Date.now(),
+      );
+      const nowIso = new Date().toISOString();
+      const hasImage = Boolean(primaryImage);
       const newPost: Post = {
         id: `post-${Date.now()}`,
         clubId: club.id,
@@ -1375,14 +1463,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
         authorName: currentUser?.fullName ?? 'Coordinator',
         title: params.title.trim(),
         body: params.body.trim(),
-        imageUrl: params.imageUrl ?? null,
-        imageName: params.imageName ?? null,
+        imageUrl: primaryImage,
+        imageName: primaryImageName,
         imageIsPrivate: params.audience === 'members' && hasImage,
+        attachments: attachments.map((a) => ({
+          ...a,
+          isPrivate: params.audience === 'members',
+        })),
         subClub: params.subClub || null,
         audience: params.audience,
         isPinned: Boolean(params.isPinned),
         poll: params.poll ?? null,
-        createdAt: new Date().toISOString(),
+        scheduledFor: isFutureScheduled ? params.scheduledFor ?? null : null,
+        publishedAt: isFutureScheduled ? null : nowIso,
+        createdAt: nowIso,
         updatedAt: null,
         deletedAt: null,
       };
@@ -1397,13 +1491,44 @@ export function AppProvider({ children }: { children: ReactNode }) {
             isPinned: Boolean(params.isPinned),
             pollQuestion: params.poll?.question ?? null,
             pollOptions: params.poll?.options ?? null,
+            scheduledFor: isFutureScheduled ? params.scheduledFor ?? null : null,
+            publishedAt: isFutureScheduled ? null : nowIso,
           });
           if (created.error || !created.data) {
             showToast(created.error?.message ?? 'Could not save notice to server.');
             return;
           }
-          if (params.imageUrl && params.imageUrl.startsWith('data:')) {
-            const bucket = params.audience === 'members' ? 'private-media' : 'media';
+          const bucket = params.audience === 'members' ? 'private-media' : 'media';
+          const uploadedAttachments: PostAttachment[] = [];
+          let firstImagePath: string | null = null;
+
+          for (let i = 0; i < attachments.length; i += 1) {
+            const att = attachments[i];
+            if (!att.url.startsWith('data:')) {
+              uploadedAttachments.push(att);
+              continue;
+            }
+            const ext = att.kind === 'pdf' ? 'pdf' : 'webp';
+            const path =
+              params.audience === 'members'
+                ? `posts/${created.data.id}/${att.kind}-${i + 1}.${ext}`
+                : `clubs/${club.id}/${created.data.id}-${att.kind}-${i + 1}.${ext}`;
+            const uploaded = await backendApi.uploadImage({
+              bucket,
+              path,
+              blob: dataUrlToBlob(att.url),
+            });
+            if (uploaded.path && uploaded.url) {
+              if (att.kind === 'image' && !firstImagePath) firstImagePath = uploaded.path;
+              uploadedAttachments.push({
+                ...att,
+                url: uploaded.url,
+                isPrivate: params.audience === 'members',
+              });
+            }
+          }
+
+          if (!firstImagePath && params.imageUrl && params.imageUrl.startsWith('data:')) {
             const path =
               params.audience === 'members'
                 ? `posts/${created.data.id}/photo.webp`
@@ -1413,21 +1538,49 @@ export function AppProvider({ children }: { children: ReactNode }) {
               path,
               blob: dataUrlToBlob(params.imageUrl),
             });
-            if (uploaded.path) {
-              await backendApi.updatePost(created.data.id, { image_path: uploaded.path });
-            }
+            if (uploaded.path) firstImagePath = uploaded.path;
+          }
+
+          if (firstImagePath || uploadedAttachments.length > 0) {
+            await backendApi.updatePost(created.data.id, {
+              ...(firstImagePath ? { image_path: firstImagePath } : {}),
+              ...(uploadedAttachments.length > 0 ? { attachments: uploadedAttachments } : {}),
+            });
           }
           void hydrateFromSupabase(supabaseUserId, false);
         })();
       }
       triggerHaptic('success');
       showToast(
-        params.audience === 'members'
-          ? 'Members-only notice published.'
-          : 'Public notice published.',
+        isFutureScheduled
+          ? 'Notice scheduled — hidden from students until publish time.'
+          : params.audience === 'members'
+            ? 'Members-only notice published.'
+            : 'Public notice published.',
       );
     },
     [clubs, currentUser, hydrateFromSupabase, showToast, supabaseUserId],
+  );
+
+  const publishScheduledPost = useCallback(
+    (postId: string) => {
+      const nowIso = new Date().toISOString();
+      setPosts((prev) =>
+        prev.map((p) =>
+          p.id === postId ? { ...p, scheduledFor: null, publishedAt: nowIso } : p,
+        ),
+      );
+      if (backendApi.isReady && supabaseUserId) {
+        void backendApi
+          .updatePost(postId, { scheduled_for: null, published_at: nowIso })
+          .then(({ error }) => {
+            if (error) showToast(error.message);
+          });
+      }
+      triggerHaptic('success');
+      showToast('Scheduled notice published now.');
+    },
+    [showToast, supabaseUserId],
   );
 
   const togglePinPost = useCallback(
@@ -2044,6 +2197,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     joinClub,
     leaveClub,
     toggleMuteClub,
+    setClubAlertLevel,
+    quietHours,
+    isQuietNow,
+    updateQuietHours,
     decideMember,
     assignCoordinator,
     removeCoordinator,
@@ -2053,6 +2210,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     reviewPayment,
     toggleCheckIn,
     createPost,
+    publishScheduledPost,
     editPost,
     togglePinPost,
     votePoll,

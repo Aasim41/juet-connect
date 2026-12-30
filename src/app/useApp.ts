@@ -4,6 +4,7 @@ import type {
   AppSettings,
   AuditLogEntry,
   Club,
+  ClubAlertLevel,
   ClubMembership,
   CustomQuestion,
   EditionStatus,
@@ -13,11 +14,13 @@ import type {
   FestEdition,
   FestTheme,
   Post,
+  PostAttachment,
   PostAudience,
   PostPoll,
   PostReadReceipt,
   PostReply,
   Profile,
+  QuietHours,
   Registration,
   ReportItem,
   RequestedRole,
@@ -82,6 +85,10 @@ export interface AppContextValue {
   joinClub: (clubId: string) => void;
   leaveClub: (clubId: string) => void;
   toggleMuteClub: (clubId: string) => void;
+  setClubAlertLevel: (clubId: string, level: ClubAlertLevel) => void;
+  quietHours: QuietHours;
+  isQuietNow: boolean;
+  updateQuietHours: (next: QuietHours) => void;
   decideMember: (clubId: string, userId: string, approve: boolean) => void;
   assignCoordinator: (clubId: string, fullName: string, email?: string) => void;
   removeCoordinator: (clubId: string, userId: string) => void;
@@ -103,9 +110,12 @@ export interface AppContextValue {
     subClub?: string | null;
     imageUrl?: string | null;
     imageName?: string | null;
+    attachments?: PostAttachment[];
     isPinned?: boolean;
     poll?: PostPoll | null;
+    scheduledFor?: string | null;
   }) => void;
+  publishScheduledPost: (postId: string) => void;
   editPost: (
     postId: string,
     title: string,

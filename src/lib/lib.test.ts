@@ -6,6 +6,7 @@ import { formatIstTimestamp, formatPaise, formatRelativeTime, parseIstDateTimeLo
 import { normalizeEnrolmentNo, normalizeUtr, suggestEnrolmentFromEmail } from './enrolment';
 import { fitImageDimensions } from './image';
 import { extractNoticeLinks, parseRichText } from './linkify';
+import { scrubPii } from './telemetry';
 import { evaluateFestTheme } from './theme';
 
 describe('theme contrast checks', () => {
@@ -144,5 +145,19 @@ describe('notice rich text linkifier', () => {
   it('extracts friendly quick-tap link chips', () => {
     const chips = extractNoticeLinks('Form: https://forms.gle/xyz and docs: https://github.com/Aasim41/juet-connect');
     expect(chips.map((c) => c.label)).toEqual(['Google Form', 'GitHub']);
+  });
+});
+
+describe('telemetry PII scrubbing', () => {
+  it('strips emails, phone numbers, enrolment IDs, and URL query tokens', () => {
+    const raw = 'User aarav@juetguna.in (+91 9876543210) id 251B123 failed at https://juet-connect.pages.dev/cb?token=secret#hash';
+    const cleaned = scrubPii(raw);
+    expect(cleaned).not.toContain('aarav@juetguna.in');
+    expect(cleaned).not.toContain('9876543210');
+    expect(cleaned).not.toContain('token=secret');
+    expect(cleaned).not.toContain('#hash');
+    expect(cleaned).toContain('[email]');
+    expect(cleaned).toContain('[phone]');
+    expect(cleaned).toContain('[id]');
   });
 });

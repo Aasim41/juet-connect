@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { isSupabaseConfigured, supabase } from './supabase';
-import type { EventKind, PostAudience } from './types';
+import type { ClubAlertLevel, EventKind, PostAttachment, PostAudience, QuietHours } from './types';
 
 interface JuetNativeBridge {
   openExternal?: (url: string) => void;
@@ -179,6 +179,29 @@ export const backendApi = {
       .eq('user_id', userId);
   },
 
+  async setClubAlertLevel(clubId: string, userId: string, alertLevel: ClubAlertLevel) {
+    return requireClient()
+      .from('club_members')
+      .update({ muted: alertLevel === 'muted', alert_level: alertLevel })
+      .eq('club_id', clubId)
+      .eq('user_id', userId);
+  },
+
+  async updateQuietHours(userId: string, quietHours: QuietHours) {
+    return requireClient()
+      .from('profiles')
+      .update({
+        quiet_hours_enabled: quietHours.enabled,
+        quiet_hours_start: quietHours.start,
+        quiet_hours_end: quietHours.end,
+      })
+      .eq('id', userId);
+  },
+
+  async getSystemHealthAdmin() {
+    return requireClient().rpc('get_system_health_admin');
+  },
+
   async decideMember(clubId: string, userId: string, approve: boolean) {
     return requireClient().rpc('decide_member', {
       p_club_id: clubId,
@@ -261,23 +284,36 @@ export const backendApi = {
     body: string;
     audience: PostAudience;
     imagePath?: string | null;
+    attachments?: PostAttachment[];
     isPinned?: boolean;
     pollQuestion?: string | null;
     pollOptions?: string[] | null;
+    scheduledFor?: string | null;
+    publishedAt?: string | null;
   }) {
+    const payload: Record<string, unknown> = {
+      club_id: params.clubId,
+      edition_id: null,
+      title: params.title,
+      body: params.body,
+      audience: params.audience,
+      image_path: params.imagePath ?? null,
+      is_pinned: Boolean(params.isPinned),
+      poll_question: params.pollQuestion ?? null,
+      poll_options: params.pollOptions ?? null,
+    };
+    if (params.attachments && params.attachments.length > 0) {
+      payload.attachments = params.attachments;
+    }
+    if (params.scheduledFor) {
+      payload.scheduled_for = params.scheduledFor;
+    }
+    if (params.publishedAt) {
+      payload.published_at = params.publishedAt;
+    }
     return requireClient()
       .from('posts')
-      .insert({
-        club_id: params.clubId,
-        edition_id: null,
-        title: params.title,
-        body: params.body,
-        audience: params.audience,
-        image_path: params.imagePath ?? null,
-        is_pinned: Boolean(params.isPinned),
-        poll_question: params.pollQuestion ?? null,
-        poll_options: params.pollOptions ?? null,
-      })
+      .insert(payload)
       .select('id')
       .single();
   },
@@ -289,6 +325,9 @@ export const backendApi = {
       body?: string;
       is_pinned?: boolean;
       image_path?: string | null;
+      attachments?: PostAttachment[];
+      scheduled_for?: string | null;
+      published_at?: string | null;
       updated_at?: string;
     },
   ) {

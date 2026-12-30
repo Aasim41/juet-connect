@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ArrowLeft, BellRing, Check, Download, Edit2, ImagePlus, Palette, Pin, Plus, Shield, Trash2, X } from 'lucide-react';
+import { ArrowLeft, BellRing, CalendarClock, Check, Download, Edit2, ImagePlus, Palette, Pin, Plus, Send, Shield, Trash2, X } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { useApp } from '../../app/useApp';
 import { ClubLogo, FestLogo } from '../../components/EntityLogo';
@@ -19,6 +19,8 @@ const EMPTY_DRAFT: NoticeDraft = {
   subClub: '',
   imageUrl: null,
   imageName: null,
+  attachments: [],
+  scheduledFor: '',
 };
 
 export function ManageHubPage() {
@@ -143,6 +145,7 @@ export function ManageClubPage() {
     events,
     registrations,
     createPost,
+    publishScheduledPost,
     editPost,
     togglePinPost,
     remindUnread,
@@ -157,6 +160,7 @@ export function ManageClubPage() {
   const club = clubs.find((c) => c.id === id);
   const [tab, setTab] = useState<'post' | 'event' | 'members' | 'registrations'>('post');
   const [noticeDraft, setNoticeDraft] = useState<NoticeDraft>(EMPTY_DRAFT);
+  const [renderNow] = useState(() => Date.now());
   const [editingPostId, setEditingPostId] = useState<string | null>(null);
 
   const [evTitle, setEvTitle] = useState('');
@@ -295,6 +299,10 @@ export function ManageClubPage() {
                       subClub: noticeDraft.subClub || null,
                       imageUrl: noticeDraft.imageUrl,
                       imageName: noticeDraft.imageName,
+                      attachments: noticeDraft.attachments ?? [],
+                      scheduledFor: noticeDraft.scheduledFor
+                        ? parseIstDateTimeLocal(noticeDraft.scheduledFor)
+                        : null,
                       isPinned: Boolean(noticeDraft.isPinned),
                       poll:
                         noticeDraft.poll &&
@@ -320,23 +328,51 @@ export function ManageClubPage() {
               const approvedCount = clubMembers.filter((m) => m.status === 'approved').length;
               const readCount = readReceipts.filter((r) => r.postId === post.id).length;
               const readPct = approvedCount > 0 ? Math.min(100, Math.round((readCount / approvedCount) * 100)) : 0;
+              const isPendingSchedule = Boolean(
+                post.scheduledFor &&
+                  !post.publishedAt &&
+                  new Date(post.scheduledFor).getTime() > renderNow,
+              );
               return (
                 <Card key={post.id} className="space-y-2.5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <p className="flex flex-wrap items-center gap-1.5 font-bold">
+                        {isPendingSchedule ? (
+                          <Badge tone="ochre">
+                            <CalendarClock className="h-3 w-3" aria-hidden="true" />
+                            Scheduled
+                          </Badge>
+                        ) : null}
                         {post.isPinned ? <Badge tone="terracotta">Pinned</Badge> : null}
                         <span>{post.title}</span>
                       </p>
                       <p className="text-sm text-slate-600 dark:text-slate-400">
                         {post.audience === 'members' ? 'Enrolled members only' : 'Everyone'}
                         {post.subClub ? ` • ${post.subClub}` : ''}
-                        {post.imageUrl ? ' • Photo attached' : ''}
+                        {post.attachments && post.attachments.length > 0
+                          ? ` • ${post.attachments.length} attachment${post.attachments.length === 1 ? '' : 's'}`
+                          : post.imageUrl
+                            ? ' • Photo attached'
+                            : ''}
+                        {isPendingSchedule && post.scheduledFor
+                          ? ` • Publishes ${formatIstTimestamp(post.scheduledFor)}`
+                          : ''}
                         {post.poll ? ' • Poll' : ''}
                         {post.updatedAt ? ' • edited' : ''}
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-1">
+                      {isPendingSchedule ? (
+                        <Button
+                          variant="secondary"
+                          onClick={() => publishScheduledPost(post.id)}
+                          className="min-h-9 px-2.5 text-xs"
+                        >
+                          <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                          Publish now
+                        </Button>
+                      ) : null}
                       <Button variant="ghost" onClick={() => togglePinPost(post.id)} className="min-h-9 px-2.5 text-xs">
                         <Pin className="h-3.5 w-3.5" aria-hidden="true" />
                         {post.isPinned ? 'Unpin' : 'Pin'}

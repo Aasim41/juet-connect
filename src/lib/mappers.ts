@@ -3,6 +3,7 @@ import type {
   AppNotification,
   AuditLogEntry,
   Club,
+  ClubAlertLevel,
   ClubMembership,
   EventItem,
   EventKind,
@@ -10,6 +11,7 @@ import type {
   FestEdition,
   FestTheme,
   Post,
+  PostAttachment,
   PostAudience,
   PostPoll,
   PostReadReceipt,
@@ -111,10 +113,13 @@ export interface DbVisiblePost {
   title: string;
   body: string;
   image_path: string | null;
+  attachments?: PostAttachment[] | null;
   audience: PostAudience;
   is_pinned: boolean;
   poll_question: string | null;
   poll_options: string[] | null;
+  scheduled_for?: string | null;
+  published_at?: string | null;
   created_at: string;
   updated_at: string | null;
   deleted_at: string | null;
@@ -153,6 +158,7 @@ export interface DbClubMemberRow {
   role: 'member' | 'coordinator';
   status: 'pending' | 'approved';
   muted: boolean;
+  alert_level?: ClubAlertLevel | null;
   joined_at: string;
 }
 
@@ -358,9 +364,12 @@ export function mapDbPost(
     imageUrl,
     imageName: row.image_path ? row.image_path.split('/').pop() ?? null : null,
     imageIsPrivate: row.audience === 'members' && Boolean(row.image_path),
+    attachments: Array.isArray(row.attachments) ? row.attachments : [],
     audience: row.audience,
     isPinned: row.is_pinned,
     poll,
+    scheduledFor: row.scheduled_for ?? null,
+    publishedAt: row.published_at ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     deletedAt: row.deleted_at,
@@ -403,6 +412,7 @@ export function mapDbClubMember(
     role: row.role,
     status: row.status,
     muted: row.muted,
+    alertLevel: row.alert_level ?? (row.muted ? 'muted' : 'all'),
     joinedAt: row.joined_at,
   };
 }

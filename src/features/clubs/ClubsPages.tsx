@@ -280,6 +280,15 @@ export function ClubDetailPage() {
       if (p.clubId !== club.id) return false;
       if (p.deletedAt && role !== 'admin') return false;
       if (p.audience === 'members' && !canViewInternal) return false;
+      if (
+        p.scheduledFor &&
+        !p.publishedAt &&
+        new Date(p.scheduledFor).getTime() > nowMs &&
+        role !== 'admin' &&
+        !managedClubIds.includes(club.id)
+      ) {
+        return false;
+      }
       return true;
     })
     .sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)) || b.createdAt.localeCompare(a.createdAt));
