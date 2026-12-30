@@ -6,7 +6,6 @@ const LIGHT_SURFACE_LOGOS = new Set([
   '/logos/gdsc.png',
   '/logos/jyc.jpg',
   '/logos/jyc-media.jpg',
-  '/logos/dequinox-logo.jpg',
 ]);
 
 const DARK_SURFACE_LOGOS = new Set([

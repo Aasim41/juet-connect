@@ -157,9 +157,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [editions, setEditions] = useState<FestEdition[]>(() =>
     loadJson<FestEdition[]>(EDITIONS_STORAGE_KEY, INITIAL_EDITIONS),
   );
-  const [events, setEvents] = useState<EventItem[]>(() =>
-    loadJson<EventItem[]>(EVENTS_STORAGE_KEY, INITIAL_EVENTS),
-  );
+  const [events, setEvents] = useState<EventItem[]>(() => {
+    const saved = loadJson<EventItem[]>(EVENTS_STORAGE_KEY, INITIAL_EVENTS);
+    const savedIds = new Set(saved.map((e) => e.id));
+    const missing = INITIAL_EVENTS.filter((e) => !savedIds.has(e.id));
+    return missing.length > 0 ? [...saved, ...missing] : saved;
+  });
   const [teams, setTeams] = useState<Team[]>(() => loadJson<Team[]>(TEAMS_STORAGE_KEY, INITIAL_TEAMS));
   const [registrations, setRegistrations] = useState<Registration[]>(() =>
     loadJson<Registration[]>(REGISTRATIONS_STORAGE_KEY, INITIAL_REGISTRATIONS),
@@ -248,11 +251,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
           }
         }
         if (!eventsRes.error && eventsRes.data) {
-          setEvents(
-            (eventsRes.data as DbEvent[]).map((row) =>
-              mapDbEvent(row, clubById, editionById, countByEventId),
-            ),
+          const liveEvents = (eventsRes.data as DbEvent[]).map((row) =>
+            mapDbEvent(row, clubById, editionById, countByEventId),
           );
+          if (liveEvents.length > 0) {
+            const liveTitles = new Set(liveEvents.map((e) => e.title.trim().toLowerCase()));
+            const liveIds = new Set(liveEvents.map((e) => e.id));
+            const fallbackBaseline = INITIAL_EVENTS.filter(
+              (ev) => !liveIds.has(ev.id) && !liveTitles.has(ev.title.trim().toLowerCase()),
+            );
+            setEvents([...liveEvents, ...fallbackBaseline]);
+          } else {
+            setEvents(INITIAL_EVENTS);
+          }
         }
 
         const votesByPostId = new Map<string, Record<string, number>>();
