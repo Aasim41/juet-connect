@@ -84,7 +84,11 @@ import type {
 
 import { backendApi } from '../lib/api';
 import { triggerHaptic } from '../lib/haptics';
-import { requestNotificationPermission } from '../lib/push';
+import {
+  flushCachedPushToken,
+  registerNativePush,
+  requestNotificationPermission,
+} from '../lib/push';
 
 const THEME_MODE_KEY = 'juet-connect-v2-theme-mode';
 const USER_STORAGE_KEY = 'juet-connect-v2-user';
@@ -659,11 +663,50 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [hasSeenNotifPrompt]);
 
+  // Register native Android FCM push once signed in
+  useEffect(() => {
+    if (!supabaseUserId) return;
+    void flushCachedPushToken();
+    void registerNativePush({
+      promptIfNeeded: false,
+      onForeground: (title, body, url) => {
+        setToast(body ? `${title}: ${body}` : title);
+        if (url) {
+          setToastAction({
+            label: 'Open',
+            onClick: () => window.dispatchEvent(new CustomEvent('juet-navigate', { detail: url })),
+          });
+        }
+      },
+      onTap: (url) => {
+        window.dispatchEvent(new CustomEvent('juet-navigate', { detail: url }));
+      },
+    });
+  }, [supabaseUserId]);
+
   const dismissNotificationPrompt = useCallback(
     (enabled: boolean) => {
       setNotificationPromptOpen(false);
       if (enabled) {
         void requestNotificationPermission().then((perm) => {
+          if (perm === 'granted') {
+            void registerNativePush({
+              promptIfNeeded: false,
+              onForeground: (title, body, url) => {
+                setToast(body ? `${title}: ${body}` : title);
+                if (url) {
+                  setToastAction({
+                    label: 'Open',
+                    onClick: () =>
+                      window.dispatchEvent(new CustomEvent('juet-navigate', { detail: url })),
+                  });
+                }
+              },
+              onTap: (url) => {
+                window.dispatchEvent(new CustomEvent('juet-navigate', { detail: url }));
+              },
+            });
+          }
           showToast(
             perm === 'granted'
               ? 'Push alerts enabled.'

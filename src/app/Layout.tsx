@@ -133,11 +133,21 @@ export function Layout() {
     }
   }, [location.pathname, navType]);
 
-  // Listen for native Android back button fallback when SPA history is empty
+  // Listen for native Android back button fallback and push notification taps
   useEffect(() => {
     const onGoHome = () => navigate('/', { replace: true });
+    const onNavigate = (event: Event) => {
+      const target = (event as CustomEvent<string>).detail;
+      if (typeof target === 'string' && target.startsWith('/') && !target.startsWith('//')) {
+        navigate(target);
+      }
+    };
     window.addEventListener('juet-go-home', onGoHome);
-    return () => window.removeEventListener('juet-go-home', onGoHome);
+    window.addEventListener('juet-navigate', onNavigate);
+    return () => {
+      window.removeEventListener('juet-go-home', onGoHome);
+      window.removeEventListener('juet-navigate', onNavigate);
+    };
   }, [navigate]);
 
   const handleBack = () => {
