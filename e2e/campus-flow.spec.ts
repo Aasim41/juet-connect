@@ -1,5 +1,18 @@
 import { expect, test } from '@playwright/test';
 
+const SEEDED_USER = {
+  id: 'e2e-student-1',
+  fullName: 'E2E Student',
+  email: 'e2e@juetguna.in',
+  enrolmentNo: '251B999',
+  branch: 'CSE',
+  year: 2,
+  phone: '9876543210',
+  isAdmin: false,
+  isSuspended: false,
+  onboarded: true,
+};
+
 test.describe('JUET Connect mobile 360px E2E flow', () => {
   test('renders key routes cleanly with zero horizontal overflow at 360px', async ({ page }) => {
     for (const path of ['/', '/events', '/archive', '/clubs', '/me', '/me/saved']) {
@@ -13,43 +26,18 @@ test.describe('JUET Connect mobile 360px E2E flow', () => {
   });
 
   test('past events archive, bookmarks, quiet hours, and admin diagnostics work', async ({ page }) => {
-    // Past events & archive visibility on /events and /archive
-    await page.goto('/events');
-    await expect(page.getByRole('heading', { name: /Events/i })).toBeVisible();
-    await expect(page.getByText(/Past events & archive/i)).toBeVisible();
-
-    await page.goto('/archive');
-    await expect(page.getByRole('heading', { name: /Archive/i })).toBeVisible();
-    await expect(page.getByText(/Tachyon/i).first()).toBeVisible();
-    await expect(page.getByText(/Cine Sanskriti/i).first()).toBeVisible();
-
-    // Sign in via localStorage to verify Saved, Quiet Hours, and Admin telemetry
-    await page.evaluate(() => {
-      localStorage.setItem(
-        'juet-connect-v2-user',
-        JSON.stringify({
-          id: 'e2e-student-1',
-          fullName: 'E2E Student',
-          email: 'e2e@juetguna.in',
-          enrolmentNo: '251B999',
-          branch: 'CSE',
-          year: 2,
-          phone: '9876543210',
-          isAdmin: false,
-          isSuspended: false,
-          onboarded: true,
-        }),
-      );
+    await page.addInitScript((user) => {
+      localStorage.setItem('juet-connect-v2-user', JSON.stringify(user));
       localStorage.setItem(
         'juet-connect-v2-memberships',
         JSON.stringify([
           {
             clubId: 'club-csi-dev',
-            userId: 'e2e-student-1',
-            userName: 'E2E Student',
-            enrolmentNo: '251B999',
-            branch: 'CSE',
-            year: 2,
+            userId: user.id,
+            userName: user.fullName,
+            enrolmentNo: user.enrolmentNo,
+            branch: user.branch,
+            year: user.year,
             role: 'member',
             status: 'approved',
             muted: false,
@@ -58,7 +46,17 @@ test.describe('JUET Connect mobile 360px E2E flow', () => {
           },
         ]),
       );
-    });
+    }, SEEDED_USER);
+
+    // Past events & archive visibility on /events and /archive
+    await page.goto('/events');
+    await expect(page.getByRole('heading', { name: 'Events', exact: true })).toBeVisible();
+    await expect(page.getByText(/Past events & archive/i)).toBeVisible();
+
+    await page.goto('/archive');
+    await expect(page.getByRole('heading', { name: 'Archive', exact: true })).toBeVisible();
+    await expect(page.getByText(/Tachyon/i).first()).toBeVisible();
+    await expect(page.getByText(/Cine Sanskriti/i).first()).toBeVisible();
 
     // Save an event bookmark and verify it shows under /me/saved
     await page.goto('/events/evt-cine-sanskriti');
