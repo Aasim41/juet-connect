@@ -27,25 +27,27 @@ test.describe('JUET Connect mobile 360px E2E flow', () => {
 
   test('past events archive, bookmarks, quiet hours, and admin diagnostics work', async ({ page }) => {
     await page.addInitScript((user) => {
-      localStorage.setItem('juet-connect-v2-user', JSON.stringify(user));
-      localStorage.setItem(
-        'juet-connect-v2-memberships',
-        JSON.stringify([
-          {
-            clubId: 'club-csi-dev',
-            userId: user.id,
-            userName: user.fullName,
-            enrolmentNo: user.enrolmentNo,
-            branch: user.branch,
-            year: user.year,
-            role: 'member',
-            status: 'approved',
-            muted: false,
-            alertLevel: 'all',
-            joinedAt: new Date().toISOString(),
-          },
-        ]),
-      );
+      if (!localStorage.getItem('juet-connect-v2-user')) {
+        localStorage.setItem('juet-connect-v2-user', JSON.stringify(user));
+        localStorage.setItem(
+          'juet-connect-v2-memberships',
+          JSON.stringify([
+            {
+              clubId: 'club-csi-dev',
+              userId: user.id,
+              userName: user.fullName,
+              enrolmentNo: user.enrolmentNo,
+              branch: user.branch,
+              year: user.year,
+              role: 'member',
+              status: 'approved',
+              muted: false,
+              alertLevel: 'all',
+              joinedAt: new Date().toISOString(),
+            },
+          ]),
+        );
+      }
     }, SEEDED_USER);
 
     // Past events & archive visibility on /events and /archive
