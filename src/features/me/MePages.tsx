@@ -20,7 +20,12 @@ import { ClubLogo } from '../../components/EntityLogo';
 import { Badge, Button, Card, ListStateGuard, PageHeader, StatusBadge } from '../../components/ui/Primitives';
 import { backendApi } from '../../lib/api';
 import { formatIstDateTime, formatIstTimestamp, formatPaise } from '../../lib/dates';
-import { registerNativePush, requestNotificationPermission } from '../../lib/push';
+import {
+  getLastPushError,
+  registerNativePush,
+  requestNotificationPermission,
+  showLocalNotification,
+} from '../../lib/push';
 import type { ClubAlertLevel } from '../../lib/types';
 
 export function MePage() {
@@ -476,27 +481,37 @@ export function MePage() {
                   className="min-h-9 px-3 text-xs"
                   onClick={() => {
                     setTestingPush(true);
-                    void backendApi
-                      .sendTestPushSelf()
-                      .then(({ data, error }) => {
-                        if (error) {
-                          showToast(error.message);
-                        } else {
-                          const count = (data as { device_tokens_count?: number } | null)?.device_tokens_count ?? 0;
-                          showToast(
-                            count > 0
-                              ? `Test push sent to ${count} registered device${count === 1 ? '' : 's'}.`
-                              : 'Inbox alert queued (0 phones registered yet — open v1.0.24 APK & tap Enable).',
-                          );
-                        }
-                      })
-                      .finally(() => setTestingPush(false));
+                    void (async () => {
+                      const localShown = await showLocalNotification({
+                        title: 'JUET Connect test alert',
+                        body: 'Local Android notification shade banner is working.',
+                        url: '/me',
+                      });
+                      const { data, error } = await backendApi.sendTestPushSelf();
+                      if (error) {
+                        showToast(error.message);
+                      } else {
+                        const count = (data as { device_tokens_count?: number } | null)?.device_tokens_count ?? 0;
+                        showToast(
+                          localShown
+                            ? `Notification banner shown & FCM test sent (${count} device${count === 1 ? '' : 's'}).`
+                            : count > 0
+                              ? `FCM test sent to ${count} registered device${count === 1 ? '' : 's'}.`
+                              : 'Inbox alert queued (0 phones registered yet).',
+                        );
+                      }
+                    })().finally(() => setTestingPush(false));
                   }}
                 >
                   {testingPush ? 'Sending…' : 'Send test alert'}
                 </Button>
               ) : null}
             </div>
+            {getLastPushError() ? (
+              <p className="rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+                Push status: {getLastPushError()}
+              </p>
+            ) : null}
 
             {quietHours.enabled ? (
               <div className="space-y-2 border-t border-slate-200/80 pt-2.5 dark:border-slate-800/80">

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { ArrowDownToLine, X } from 'lucide-react';
 
-export const APP_VERSION = '1.0.24';
+export const APP_VERSION = '1.0.26';
 const DISMISS_KEY = 'juet-connect-update-dismissed';
 
 interface UpdateInfo {

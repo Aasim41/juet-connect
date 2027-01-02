@@ -91,6 +91,7 @@ import {
   flushCachedPushToken,
   registerNativePush,
   requestNotificationPermission,
+  showLocalNotification,
 } from '../lib/push';
 
 const THEME_MODE_KEY = 'juet-connect-v2-theme-mode';
@@ -225,6 +226,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     loadJson<QuietHours>(QUIET_HOURS_STORAGE_KEY, DEFAULT_QUIET_HOURS),
   );
   const isQuietNow = useMemo(() => isWithinQuietHours(quietHours), [quietHours]);
+  const quietHoursRef = useRef<QuietHours>(quietHours);
+  useEffect(() => {
+    quietHoursRef.current = quietHours;
+  }, [quietHours]);
   const [reportedKeys, setReportedKeys] = useState<Set<string>>(() => new Set());
   const [supabaseUserId, setSupabaseUserId] = useState<string | null>(null);
   const [organiserEditionIds, setOrganiserEditionIds] = useState<string[]>([]);
@@ -541,8 +546,36 @@ export function AppProvider({ children }: { children: ReactNode }) {
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'post_poll_votes' }, () => {
         void hydrateFromSupabase(supabaseUserId, false);
-      })
-      .subscribe();
+      });
+
+    if (supabaseUserId) {
+      channel.on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'notifications',
+          filter: `user_id=eq.${supabaseUserId}`,
+        },
+        (payload) => {
+          const row = payload.new as DbNotificationRow | undefined;
+          if (!row?.id) return;
+          const mapped = mapDbNotification(row);
+          setNotifications((prev) =>
+            prev.some((n) => n.id === mapped.id) ? prev : [mapped, ...prev],
+          );
+          if (!isWithinQuietHours(quietHoursRef.current)) {
+            void showLocalNotification({
+              title: mapped.title,
+              body: mapped.body,
+              url: mapped.url,
+            });
+          }
+        },
+      );
+    }
+
+    channel.subscribe();
 
     return () => {
       void supabase?.removeChannel(channel);
@@ -714,6 +747,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       },
       onTap: (url) => {
         window.dispatchEvent(new CustomEvent('juet-navigate', { detail: url }));
+      },
+      onError: (msg) => {
+        setToast(`Push setup: ${msg}`);
       },
     });
   }, [supabaseUserId]);
