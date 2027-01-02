@@ -41,7 +41,7 @@ export function TermsPage() {
           JUET Connect is a campus platform to make clubs, fests and events easier to follow.
         </p>
         <p>
-          Refunds for paid events are handled directly by the event organiser outside the app. Do not enter fake or duplicate UTR references.
+          Refunds for paid events are handled directly by the event organiser outside the app. Do not enter invalid or duplicate UTR references.
         </p>
         <p>
           Coordinators must post accurate event details and never share student contact details outside club/event coordination.

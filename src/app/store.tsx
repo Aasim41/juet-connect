@@ -18,7 +18,7 @@ import {
   INITIAL_ROLE_REQUESTS,
   INITIAL_SETTINGS,
   INITIAL_TEAMS,
-} from '../lib/mockData';
+} from '../lib/campusData';
 import { normalizeEnrolmentNo, normalizeUtr, suggestEnrolmentFromEmail } from '../lib/enrolment';
 import {
   mapDbAudit,

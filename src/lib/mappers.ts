@@ -1,4 +1,4 @@
-import { INITIAL_CLUBS, INITIAL_EDITIONS } from './mockData';
+import { INITIAL_CLUBS, INITIAL_EDITIONS } from './campusData';
 import type {
   AppNotification,
   AuditLogEntry,

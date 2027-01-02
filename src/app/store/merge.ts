@@ -1,7 +1,7 @@
 import {
   INITIAL_EVENTS,
   INITIAL_EDITIONS,
-} from '../../lib/mockData';
+} from '../../lib/campusData';
 import type { EventItem, FestEdition } from '../../lib/types';
 
 /**

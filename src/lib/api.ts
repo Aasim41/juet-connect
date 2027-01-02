@@ -202,10 +202,6 @@ export const backendApi = {
     return requireClient().rpc('get_system_health_admin');
   },
 
-  async sendTestPushSelf() {
-    return requireClient().rpc('send_test_push_self');
-  },
-
   // Bookmarks & post-event feedback (migration 0015)
   async fetchBookmarks(userId: string) {
     return requireClient()

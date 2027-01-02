@@ -491,7 +491,7 @@ export function AdminPage() {
               </div>
             ) : (
               <p className="text-xs text-slate-600 dark:text-slate-400">
-                {healthError ?? (backendApi.isReady ? 'Loading health status…' : 'Offline preview mode.')}
+                {healthError ?? (backendApi.isReady ? 'Loading health status…' : 'Live backend unavailable.')}
               </p>
             )}
           </Card>
