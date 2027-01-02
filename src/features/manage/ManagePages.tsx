@@ -5,6 +5,7 @@ import { useApp } from '../../app/useApp';
 import { ClubLogo, FestLogo } from '../../components/EntityLogo';
 import { NoticeComposer } from '../../components/NoticeComposer';
 import type { NoticeDraft } from '../../components/NoticeComposer';
+import { QrCheckInScanner } from '../../components/QrCheckInScanner';
 import { Badge, Button, Card, PageHeader, StatusBadge } from '../../components/ui/Primitives';
 import { downloadCsv } from '../../lib/csv';
 import { formatIstTimestamp, parseIstDateTimeLocal } from '../../lib/dates';
@@ -143,6 +144,7 @@ export function ManageClubPage() {
     posts,
     readReceipts,
     events,
+    eventFeedback,
     registrations,
     createPost,
     publishScheduledPost,
@@ -908,6 +910,10 @@ export function ManageClubPage() {
         </div>
       ) : (
         <div className="space-y-3">
+          <QrCheckInScanner
+            registrations={clubRegs.filter((r) => r.status === 'confirmed')}
+            onCheckIn={toggleCheckIn}
+          />
           <div className="flex justify-end">
             <Button variant="secondary" onClick={handleExportCsv}>
               <Download className="h-4 w-4" aria-hidden="true" />
@@ -954,6 +960,42 @@ export function ManageClubPage() {
               ) : null}
             </Card>
           ))}
+          {(() => {
+            const clubEventIds = new Set(clubEvents.map((e) => e.id));
+            const fbRows = eventFeedback.filter((f) => clubEventIds.has(f.eventId));
+            if (fbRows.length === 0) return null;
+            const avg = (fbRows.reduce((s, f) => s + f.rating, 0) / fbRows.length).toFixed(1);
+            return (
+              <Card className="space-y-2.5 border-[#c2841f]/35 bg-[#f5e8cc]/30 dark:border-[#e2b04b]/35 dark:bg-[#3b2c12]/30">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-bold text-[#6d4506] dark:text-[#f2cf84]">
+                    Event feedback &amp; ratings
+                  </p>
+                  <Badge tone="ochre">
+                    {avg}/5 ({fbRows.length})
+                  </Badge>
+                </div>
+                <ul className="space-y-1.5 text-xs">
+                  {fbRows.slice(0, 8).map((fb) => (
+                    <li
+                      key={fb.id}
+                      className="rounded-lg bg-white/80 px-2.5 py-2 dark:bg-slate-900/80"
+                    >
+                      <p className="flex items-center justify-between font-bold">
+                        <span>{fb.userName}</span>
+                        <span className="font-mono-tech text-[#b07414] dark:text-[#e2b04b]">
+                          {fb.rating}/5
+                        </span>
+                      </p>
+                      {fb.comment ? (
+                        <p className="mt-0.5 text-slate-600 dark:text-slate-300">{fb.comment}</p>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            );
+          })()}
         </div>
       )}
     </div>

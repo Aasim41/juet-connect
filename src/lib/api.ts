@@ -206,6 +206,52 @@ export const backendApi = {
     return requireClient().rpc('send_test_push_self');
   },
 
+  // Bookmarks & post-event feedback (migration 0015)
+  async fetchBookmarks(userId: string) {
+    return requireClient()
+      .from('bookmarks')
+      .select('target_type, target_id, created_at')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false });
+  },
+
+  async addBookmark(userId: string, targetType: 'post' | 'event', targetId: string) {
+    return requireClient()
+      .from('bookmarks')
+      .upsert(
+        { user_id: userId, target_type: targetType, target_id: targetId },
+        { onConflict: 'user_id,target_type,target_id' },
+      );
+  },
+
+  async removeBookmark(userId: string, targetType: 'post' | 'event', targetId: string) {
+    return requireClient()
+      .from('bookmarks')
+      .delete()
+      .eq('user_id', userId)
+      .eq('target_type', targetType)
+      .eq('target_id', targetId);
+  },
+
+  async submitEventFeedback(userId: string, eventId: string, rating: number, comment: string) {
+    return requireClient()
+      .from('event_feedback')
+      .upsert(
+        {
+          event_id: eventId,
+          user_id: userId,
+          rating: Math.min(5, Math.max(1, Math.round(rating))),
+          comment: comment.trim().slice(0, 600),
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'event_id,user_id' },
+      );
+  },
+
+  async fetchEventFeedbackManager(eventId: string) {
+    return requireClient().rpc('list_event_feedback_manager', { p_event_id: eventId });
+  },
+
   async decideMember(clubId: string, userId: string, approve: boolean) {
     return requireClient().rpc('decide_member', {
       p_club_id: clubId,

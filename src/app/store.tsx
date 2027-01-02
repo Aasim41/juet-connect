@@ -59,11 +59,13 @@ import type {
   AppNotification,
   AppSettings,
   AuditLogEntry,
+  BookmarkItem,
   Club,
   ClubAlertLevel,
   ClubMembership,
   CustomQuestion,
   EditionStatus,
+  EventFeedbackItem,
   EventItem,
   EventKind,
   Fest,
@@ -94,75 +96,32 @@ import {
   showLocalNotification,
 } from '../lib/push';
 
-const THEME_MODE_KEY = 'juet-connect-v2-theme-mode';
-const USER_STORAGE_KEY = 'juet-connect-v2-user';
-const MEMBERSHIPS_STORAGE_KEY = 'juet-connect-v2-memberships';
-const REPLIES_STORAGE_KEY = 'juet-connect-v2-replies';
-const READS_STORAGE_KEY = 'juet-connect-v2-reads';
-const POSTS_STORAGE_KEY = 'juet-connect-v2-posts';
-const EVENTS_STORAGE_KEY = 'juet-connect-v2-events';
-const REGISTRATIONS_STORAGE_KEY = 'juet-connect-v2-registrations';
-const TEAMS_STORAGE_KEY = 'juet-connect-v2-teams';
-const NOTIFICATIONS_STORAGE_KEY = 'juet-connect-v2-notifications';
-const REPORTS_STORAGE_KEY = 'juet-connect-v2-reports';
-const AUDIT_STORAGE_KEY = 'juet-connect-v2-audit';
-const CLUBS_STORAGE_KEY = 'juet-connect-v2-clubs';
-const EDITIONS_STORAGE_KEY = 'juet-connect-v2-editions';
-const ROLE_REQUESTS_STORAGE_KEY = 'juet-connect-v2-role-requests';
-const QUIET_HOURS_STORAGE_KEY = 'juet-connect-v2-quiet-hours';
-const DEFAULT_QUIET_HOURS: QuietHours = { enabled: false, start: '23:00', end: '07:00' };
-
-function isWithinQuietHours(qh: QuietHours): boolean {
-  if (!qh.enabled) return false;
-  try {
-    const parts = new Intl.DateTimeFormat('en-GB', {
-      timeZone: 'Asia/Kolkata',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).formatToParts(new Date());
-    const hh = Number(parts.find((p) => p.type === 'hour')?.value ?? '0');
-    const mm = Number(parts.find((p) => p.type === 'minute')?.value ?? '0');
-    const nowMin = hh * 60 + mm;
-    const [sh, sm] = qh.start.split(':').map((n) => Number(n) || 0);
-    const [eh, em] = qh.end.split(':').map((n) => Number(n) || 0);
-    const startMin = sh * 60 + sm;
-    const endMin = eh * 60 + em;
-    if (startMin === endMin) return false;
-    return startMin < endMin
-      ? nowMin >= startMin && nowMin < endMin
-      : nowMin >= startMin || nowMin < endMin;
-  } catch {
-    return false;
-  }
-}
-
-function loadJson<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return fallback;
-    return JSON.parse(raw) as T;
-  } catch {
-    return fallback;
-  }
-}
-
-function saveJson(key: string, value: unknown): void {
-  try {
-    if (value === null || value === undefined) {
-      localStorage.removeItem(key);
-    } else {
-      localStorage.setItem(key, JSON.stringify(value));
-    }
-  } catch {
-    // Ignore storage quota or private-mode failures
-  }
-}
-
-function getSystemDark(): boolean {
-  if (typeof window === 'undefined' || !window.matchMedia) return false;
-  return window.matchMedia('(prefers-color-scheme: dark)').matches;
-}
+import {
+  AUDIT_STORAGE_KEY,
+  BOOKMARKS_STORAGE_KEY,
+  CLUBS_STORAGE_KEY,
+  DEFAULT_QUIET_HOURS,
+  EDITIONS_STORAGE_KEY,
+  EVENTS_STORAGE_KEY,
+  EVENT_FEEDBACK_STORAGE_KEY,
+  getSystemDark,
+  isWithinQuietHours,
+  loadJson,
+  MEMBERSHIPS_STORAGE_KEY,
+  NOTIFICATIONS_STORAGE_KEY,
+  POSTS_STORAGE_KEY,
+  QUIET_HOURS_STORAGE_KEY,
+  READS_STORAGE_KEY,
+  REGISTRATIONS_STORAGE_KEY,
+  REPLIES_STORAGE_KEY,
+  REPORTS_STORAGE_KEY,
+  ROLE_REQUESTS_STORAGE_KEY,
+  saveJson,
+  TEAMS_STORAGE_KEY,
+  THEME_MODE_KEY,
+  USER_STORAGE_KEY,
+} from './store/storage';
+import { mergeEditionsWithBaseline, mergeEventsWithBaseline } from './store/merge';
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [currentUser, setCurrentUser] = useState<Profile | null>(() =>
@@ -222,6 +181,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     loadJson<RoleRequest[]>(ROLE_REQUESTS_STORAGE_KEY, INITIAL_ROLE_REQUESTS),
   );
   const [settings, setSettings] = useState<AppSettings>(INITIAL_SETTINGS);
+  const [bookmarks, setBookmarks] = useState<BookmarkItem[]>(() =>
+    loadJson<BookmarkItem[]>(BOOKMARKS_STORAGE_KEY, []),
+  );
+  const [eventFeedback, setEventFeedback] = useState<EventFeedbackItem[]>(() =>
+    loadJson<EventFeedbackItem[]>(EVENT_FEEDBACK_STORAGE_KEY, []),
+  );
   const [quietHours, setQuietHours] = useState<QuietHours>(() =>
     loadJson<QuietHours>(QUIET_HOURS_STORAGE_KEY, DEFAULT_QUIET_HOURS),
   );
@@ -280,12 +245,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
           festsEdRes.editions.data && festsEdRes.editions.data.length > 0
             ? (festsEdRes.editions.data as DbFestEdition[]).map((row) => mapDbEdition(row, festById))
             : [];
-        if (mappedEditions.length > 0) {
-          setEditions(mappedEditions);
-        }
-        const editionById = new Map(
-          (mappedEditions.length > 0 ? mappedEditions : editions).map((e) => [e.id, e]),
-        );
+        const mergedEditions = mergeEditionsWithBaseline(mappedEditions);
+        setEditions(mergedEditions);
+        const editionById = new Map(mergedEditions.map((e) => [e.id, e]));
 
         const countByEventId = new Map<string, number>();
         if (countsRes.data) {
@@ -297,16 +259,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           const liveEvents = (eventsRes.data as DbEvent[]).map((row) =>
             mapDbEvent(row, clubById, editionById, countByEventId),
           );
-          if (liveEvents.length > 0) {
-            const liveTitles = new Set(liveEvents.map((e) => e.title.trim().toLowerCase()));
-            const liveIds = new Set(liveEvents.map((e) => e.id));
-            const fallbackBaseline = INITIAL_EVENTS.filter(
-              (ev) => !liveIds.has(ev.id) && !liveTitles.has(ev.title.trim().toLowerCase()),
-            );
-            setEvents([...liveEvents, ...fallbackBaseline]);
-          } else {
-            setEvents(INITIAL_EVENTS);
-          }
+          setEvents(mergeEventsWithBaseline(liveEvents));
         }
 
         const votesByPostId = new Map<string, Record<string, number>>();
@@ -454,7 +407,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setIsHydrating(false);
       }
     },
-    [clubs, editions, fests],
+    [clubs, fests],
   );
 
   // Attach Supabase Auth session listener, native deep-link OAuth handler & hydrate on mount
@@ -2171,6 +2124,72 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [addAudit, showToast],
   );
 
+  const toggleBookmark = useCallback(
+    (targetType: 'post' | 'event', targetId: string) => {
+      if (!currentUser) {
+        showToast('Sign in to save notices and events.');
+        return;
+      }
+      const exists = bookmarks.some(
+        (b) => b.targetType === targetType && b.targetId === targetId,
+      );
+      const next = exists
+        ? bookmarks.filter((b) => !(b.targetType === targetType && b.targetId === targetId))
+        : [{ targetType, targetId, createdAt: new Date().toISOString() }, ...bookmarks];
+      setBookmarks(next);
+      saveJson(BOOKMARKS_STORAGE_KEY, next);
+      if (backendApi.isReady && supabaseUserId) {
+        void (exists
+          ? backendApi.removeBookmark(supabaseUserId, targetType, targetId)
+          : backendApi.addBookmark(supabaseUserId, targetType, targetId));
+      }
+      triggerHaptic('light');
+      showToast(exists ? 'Removed from Saved.' : 'Saved to Me -> Saved.');
+    },
+    [bookmarks, currentUser, showToast, supabaseUserId],
+  );
+
+  const isBookmarked = useCallback(
+    (targetType: 'post' | 'event', targetId: string) =>
+      bookmarks.some((b) => b.targetType === targetType && b.targetId === targetId),
+    [bookmarks],
+  );
+
+  const submitEventFeedback = useCallback(
+    (eventId: string, rating: number, comment: string) => {
+      if (!currentUser) {
+        showToast('Sign in to leave event feedback.');
+        return;
+      }
+      const cleanRating = Math.min(5, Math.max(1, Math.round(rating)));
+      const cleanComment = comment.trim().slice(0, 600);
+      const existing = eventFeedback.find(
+        (f) => f.eventId === eventId && f.userId === currentUser.id,
+      );
+      const nextItem: EventFeedbackItem = {
+        id: existing?.id ?? `fb-${Date.now()}`,
+        eventId,
+        userId: currentUser.id,
+        userName: currentUser.fullName,
+        rating: cleanRating,
+        comment: cleanComment,
+        createdAt: new Date().toISOString(),
+      };
+      const next = [
+        nextItem,
+        ...eventFeedback.filter((f) => !(f.eventId === eventId && f.userId === currentUser.id)),
+      ];
+      setEventFeedback(next);
+      saveJson(EVENT_FEEDBACK_STORAGE_KEY, next);
+      if (backendApi.isReady && supabaseUserId) {
+        void backendApi.submitEventFeedback(supabaseUserId, eventId, cleanRating, cleanComment);
+      }
+      triggerHaptic('success');
+      showToast(existing ? 'Feedback updated.' : 'Thanks for your feedback!');
+    },
+    [currentUser, eventFeedback, showToast, supabaseUserId],
+  );
+
   const deleteAccount = useCallback(() => {
     if (backendApi.isReady && supabaseUserId) {
       void backendApi.deleteAccount().then(({ error }) => {
@@ -2220,6 +2239,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     reports,
     auditLog,
     roleRequests,
+    bookmarks,
+    eventFeedback,
     settings,
     isManager,
     managedClubIds,
@@ -2245,6 +2266,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     submitUtr,
     reviewPayment,
     toggleCheckIn,
+    toggleBookmark,
+    isBookmarked,
+    submitEventFeedback,
     createPost,
     publishScheduledPost,
     editPost,

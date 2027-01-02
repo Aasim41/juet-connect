@@ -296,3 +296,19 @@ export interface AuditLogEntry {
 export interface AppSettings {
   allowedEmailDomains: string[];
 }
+
+export interface BookmarkItem {
+  targetType: 'post' | 'event';
+  targetId: string;
+  createdAt: string;
+}
+
+export interface EventFeedbackItem {
+  id: string;
+  eventId: string;
+  userId: string;
+  userName: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+}

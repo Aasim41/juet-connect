@@ -29,6 +29,9 @@ const MePage = lazy(() => import('../features/me/MePages').then((m) => ({ defaul
 const MyRegistrationsPage = lazy(() =>
   import('../features/me/MePages').then((m) => ({ default: m.MyRegistrationsPage })),
 );
+const SavedItemsPage = lazy(() =>
+  import('../features/me/MePages').then((m) => ({ default: m.SavedItemsPage })),
+);
 const NotificationsPage = lazy(() =>
   import('../features/me/MePages').then((m) => ({ default: m.NotificationsPage })),
 );
@@ -101,6 +104,7 @@ export function App() {
                   <Route path="/clubs/:slug" element={<ClubDetailPage />} />
                   <Route path="/me" element={<MePage />} />
                   <Route path="/me/registrations" element={<MyRegistrationsPage />} />
+          <Route path="/me/saved" element={<SavedItemsPage />} />
                   <Route path="/notifications" element={<NotificationsPage />} />
                   <Route path="/onboarding" element={<OnboardingPage />} />
                   <Route path="/manage" element={<ManageHubPage />} />

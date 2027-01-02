@@ -3,11 +3,13 @@ import type {
   AppNotification,
   AppSettings,
   AuditLogEntry,
+  BookmarkItem,
   Club,
   ClubAlertLevel,
   ClubMembership,
   CustomQuestion,
   EditionStatus,
+  EventFeedbackItem,
   EventItem,
   EventKind,
   Fest,
@@ -64,6 +66,8 @@ export interface AppContextValue {
   reports: ReportItem[];
   auditLog: AuditLogEntry[];
   roleRequests: RoleRequest[];
+  bookmarks: BookmarkItem[];
+  eventFeedback: EventFeedbackItem[];
   settings: AppSettings;
   isManager: boolean;
   managedClubIds: string[];
@@ -102,6 +106,9 @@ export interface AppContextValue {
   submitUtr: (registrationId: string, rawUtr: string) => { ok: boolean; error?: string };
   reviewPayment: (registrationId: string, approve: boolean, reason: string) => void;
   toggleCheckIn: (registrationId: string) => void;
+  toggleBookmark: (targetType: 'post' | 'event', targetId: string) => void;
+  isBookmarked: (targetType: 'post' | 'event', targetId: string) => boolean;
+  submitEventFeedback: (eventId: string, rating: number, comment: string) => void;
   createPost: (params: {
     clubId: string;
     title: string;

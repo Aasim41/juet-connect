@@ -19,6 +19,19 @@ export function EventsPage() {
   const activeEditions = editions
     .filter((ed) => ed.status === 'published')
     .sort((a, b) => a.startsOn.localeCompare(b.startsOn));
+  const archivedEditions = editions
+    .filter((ed) => ed.status === 'archived')
+    .sort((a, b) => b.startsOn.localeCompare(a.startsOn));
+  const archivedStandalone = events
+    .filter(
+      (ev) =>
+        ev.editionId === null &&
+        ev.kind === 'event' &&
+        !ev.membersOnly &&
+        ev.status !== 'draft' &&
+        new Date(ev.endsAt).getTime() < nowMs,
+    )
+    .sort((a, b) => b.startsAt.localeCompare(a.startsAt));
   const standaloneEvents = events
     .filter(
       (ev) =>
@@ -369,6 +382,63 @@ export function EventsPage() {
           Clubs
         </Link>
       </Card>
+
+      {archivedEditions.length > 0 || archivedStandalone.length > 0 ? (
+        <section className="space-y-3 border-t border-slate-200/80 pt-5 dark:border-slate-800/80">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="type-overline flex items-center gap-1.5 text-[#7a2238] dark:text-[#db8098]">
+              <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+              Past events &amp; archive
+            </h2>
+            <Link
+              to="/archive"
+              className="font-ui text-xs font-semibold text-[#7a2238] hover:underline dark:text-[#ebb2c0]"
+            >
+              View all (55+)
+            </Link>
+          </div>
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {archivedEditions.map((ed) => (
+              <Link
+                key={ed.id}
+                to={`/fests/${ed.festSlug}/${ed.year}`}
+                className="card-interactive glass-surface flex items-center justify-between gap-3 rounded-2xl border p-3.5 shadow-xs"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-50">
+                    {ed.festName} {ed.year}
+                  </p>
+                  <p className="truncate text-xs text-slate-600 dark:text-slate-400">
+                    {ed.themeName} • {ed.startsOn}
+                  </p>
+                </div>
+                <span className="shrink-0 rounded-full bg-slate-200/80 px-2.5 py-0.5 text-[10px] font-semibold uppercase text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                  Ended
+                </span>
+              </Link>
+            ))}
+            {archivedStandalone.map((ev) => (
+              <Link
+                key={ev.id}
+                to={`/events/${ev.id}`}
+                className="card-interactive glass-surface flex items-center justify-between gap-3 rounded-2xl border p-3.5 shadow-xs"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-50">
+                    {ev.title}
+                  </p>
+                  <p className="truncate text-xs text-slate-600 dark:text-slate-400">
+                    {ev.hostName} • {ev.venue}
+                  </p>
+                </div>
+                <span className="shrink-0 rounded-full bg-slate-200/80 px-2.5 py-0.5 text-[10px] font-semibold uppercase text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                  Ended
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

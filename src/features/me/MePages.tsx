@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   Bell,
   BellOff,
+  Bookmark,
   ChevronRight,
   LogIn,
   LogOut,
@@ -38,6 +39,7 @@ export function MePage() {
     editions,
     memberships,
     registrations,
+    bookmarks,
     roleRequests,
     submitRoleRequest,
     unreadCount,
@@ -278,6 +280,19 @@ export function MePage() {
               </span>
               <span className="flex items-center gap-1.5 text-slate-500">
                 <Badge tone="neutral">{myActiveRegCount}</Badge>
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </span>
+            </Link>
+            <Link
+              to="/me/saved"
+              className="flex min-h-12 items-center justify-between px-3.5 py-2.5 text-sm hover:bg-slate-50 dark:hover:bg-slate-800/50"
+            >
+              <span className="flex items-center gap-2.5 font-semibold">
+                <Bookmark className="h-4 w-4 text-[#b07414] dark:text-[#e2b04b]" aria-hidden="true" />
+                Saved notices &amp; events
+              </span>
+              <span className="flex items-center gap-1.5 text-slate-500">
+                <Badge tone="neutral">{bookmarks.length}</Badge>
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </span>
             </Link>
@@ -823,6 +838,126 @@ export function NotificationsPage() {
                 <p className="mt-2 text-xs text-slate-500">{formatIstTimestamp(item.createdAt)}</p>
               </Card>
             </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function SavedItemsPage() {
+  const { bookmarks, posts, events, toggleBookmark } = useApp();
+  const [tab, setTab] = useState<'posts' | 'events'>('posts');
+
+  const savedPosts = bookmarks
+    .filter((b) => b.targetType === 'post')
+    .map((b) => posts.find((p) => p.id === b.targetId))
+    .filter((p): p is NonNullable<typeof p> => Boolean(p && !p.deletedAt));
+
+  const savedEvents = bookmarks
+    .filter((b) => b.targetType === 'event')
+    .map((b) => events.find((e) => e.id === b.targetId))
+    .filter((e): e is NonNullable<typeof e> => Boolean(e));
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        overline="Bookmarks"
+        title="Saved"
+        subtitle="Keep rulebooks, shortlists, and upcoming events one tap away."
+      />
+
+      <div className="flex gap-1.5" role="tablist" aria-label="Saved item filter">
+        {(
+          [
+            { id: 'posts', label: `Notices (${savedPosts.length})` },
+            { id: 'events', label: `Events (${savedEvents.length})` },
+          ] as const
+        ).map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === item.id}
+            onClick={() => setTab(item.id)}
+            className={`font-ui min-h-8 rounded-full border px-3 text-xs font-semibold transition-colors ${
+              tab === item.id
+                ? 'border-[#1b4d3e] bg-[#1b4d3e] text-white dark:border-[#52997c] dark:bg-[#3f8468]'
+                : 'glass-surface border text-slate-700 dark:text-slate-200'
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'posts' ? (
+        savedPosts.length === 0 ? (
+          <Card>
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              No saved notices yet. Tap the bookmark icon on any notice to keep it here.
+            </p>
+          </Card>
+        ) : (
+          <div className="space-y-2.5">
+            {savedPosts.map((post) => (
+              <Card key={post.id} className="space-y-1.5">
+                <div className="flex items-start justify-between gap-2">
+                  <Link to={`/clubs/${post.hostSlug}`} className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold text-[#1b4d3e] dark:text-[#78be9f]">
+                      {post.hostName}
+                    </p>
+                    <h2 className="text-base font-bold text-slate-900 dark:text-slate-50">
+                      {post.title}
+                    </h2>
+                  </Link>
+                  <button
+                    type="button"
+                    aria-label="Remove saved notice"
+                    onClick={() => toggleBookmark('post', post.id)}
+                    className="rounded-lg p-1.5 text-[#b07414] hover:bg-slate-100 dark:text-[#e2b04b] dark:hover:bg-slate-800"
+                  >
+                    <Bookmark className="h-4 w-4" fill="currentColor" aria-hidden="true" />
+                  </button>
+                </div>
+                <p className="line-clamp-2 text-xs text-slate-600 dark:text-slate-300">
+                  {post.body}
+                </p>
+                <p className="text-[11px] text-slate-500">{formatIstTimestamp(post.createdAt)}</p>
+              </Card>
+            ))}
+          </div>
+        )
+      ) : savedEvents.length === 0 ? (
+        <Card>
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            No saved events yet. Tap Save on any event page to bookmark it.
+          </p>
+        </Card>
+      ) : (
+        <div className="space-y-2.5">
+          {savedEvents.map((ev) => (
+            <Card key={ev.id} className="flex items-start justify-between gap-3">
+              <Link to={`/events/${ev.id}`} className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-[#215e5d] dark:text-[#7bc0bd]">
+                  {ev.hostName}
+                </p>
+                <h2 className="text-base font-bold text-slate-900 dark:text-slate-50">
+                  {ev.title}
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
+                  {formatIstDateTime(ev.startsAt)} • {ev.venue}
+                </p>
+              </Link>
+              <button
+                type="button"
+                aria-label="Remove saved event"
+                onClick={() => toggleBookmark('event', ev.id)}
+                className="rounded-lg p-1.5 text-[#b07414] hover:bg-slate-100 dark:text-[#e2b04b] dark:hover:bg-slate-800"
+              >
+                <Bookmark className="h-4 w-4" fill="currentColor" aria-hidden="true" />
+              </button>
+            </Card>
           ))}
         </div>
       )}

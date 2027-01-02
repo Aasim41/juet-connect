@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
+  Bookmark,
   Calendar,
   CalendarPlus,
   Copy,
@@ -12,6 +13,7 @@ import {
   MapPin,
   QrCode,
   Share2,
+  Star,
   Users,
 } from 'lucide-react';
 import { QRCodeCanvas } from 'qrcode.react';
@@ -40,6 +42,10 @@ export function EventDetailPage() {
     submitUtr,
     submitReport,
     showToast,
+    isBookmarked,
+    toggleBookmark,
+    eventFeedback,
+    submitEventFeedback,
   } = useApp();
 
   const event = events.find((item) => item.id === id);
@@ -49,6 +55,8 @@ export function EventDetailPage() {
   const [joinCode, setJoinCode] = useState('');
   const [utrInput, setUtrInput] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
+  const [fbRating, setFbRating] = useState<number>(5);
+  const [fbComment, setFbComment] = useState<string>('');
   const [nowMs] = useState(() => Date.now());
   const qrWrapperRef = useRef<HTMLDivElement | null>(null);
 
@@ -68,6 +76,10 @@ export function EventDetailPage() {
 
   const edition = event.editionId ? editions.find((ed) => ed.id === event.editionId) : null;
   const isArchived = edition?.status === 'archived' || new Date(event.endsAt).getTime() < nowMs;
+  const saved = isBookmarked('event', event.id);
+  const myFeedback = currentUser
+    ? eventFeedback.find((f) => f.eventId === event.id && f.userId === currentUser.id)
+    : undefined;
   const seatsLeft = event.capacity === null ? null : Math.max(0, event.capacity - event.registeredCount);
   const isFull = seatsLeft === 0;
   const isTeam = event.teamMax > 1;
@@ -277,6 +289,20 @@ export function EventDetailPage() {
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
                   type="button"
+                  onClick={() => toggleBookmark('event', event.id)}
+                  aria-pressed={saved}
+                  className="font-ui inline-flex min-h-8 items-center gap-1.5 rounded-full bg-black/40 px-3 text-xs font-semibold text-white hover:bg-black/55"
+                >
+                  <Bookmark
+                    className="h-3.5 w-3.5"
+                    fill={saved ? '#f5d590' : 'none'}
+                    color={saved ? '#f5d590' : 'currentColor'}
+                    aria-hidden="true"
+                  />
+                  {saved ? 'Saved' : 'Save'}
+                </button>
+                <button
+                  type="button"
                   onClick={() => {
                     const url = `${window.location.origin}/events/${event.id}`;
                     if (navigator.share) {
@@ -304,6 +330,59 @@ export function EventDetailPage() {
           </div>
         );
       })()}
+
+      {/* Post-event feedback & rating (shown for ended events or checked-in attendees) */}
+      {(isArchived || Boolean(myReg?.checkedInAt)) && currentUser ? (
+        <Card className="space-y-3 border-[#c2841f]/35 bg-[#f5e8cc]/30 dark:border-[#e2b04b]/35 dark:bg-[#3b2c12]/30">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-[#6d4506] dark:text-[#f2cf84]">
+              {myFeedback ? 'Your event feedback' : 'Rate this event'}
+            </h2>
+            {myFeedback ? (
+              <Badge tone="ochre">{myFeedback.rating}/5 stars</Badge>
+            ) : null}
+          </div>
+          <div className="flex items-center gap-1.5" role="group" aria-label="Event rating">
+            {[1, 2, 3, 4, 5].map((star) => {
+              const active = star <= (fbRating || myFeedback?.rating || 5);
+              return (
+                <button
+                  key={star}
+                  type="button"
+                  aria-label={`Rate ${star} star${star === 1 ? '' : 's'}`}
+                  onClick={() => setFbRating(star)}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300/70 bg-white/90 hover:bg-[#f5e8cc] dark:border-slate-700 dark:bg-slate-900"
+                >
+                  <Star
+                    className="h-5 w-5"
+                    fill={active ? '#c2841f' : 'none'}
+                    color={active ? '#c2841f' : '#94a3b8'}
+                    aria-hidden="true"
+                  />
+                </button>
+              );
+            })}
+          </div>
+          <textarea
+            rows={2}
+            maxLength={600}
+            value={fbComment}
+            onChange={(e) => setFbComment(e.target.value)}
+            placeholder={myFeedback?.comment || 'Share what went well or what to improve…'}
+            className="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm dark:border-slate-700 dark:bg-slate-900"
+          />
+          <Button
+            variant="secondary"
+            onClick={() => {
+              submitEventFeedback(event.id, fbRating, fbComment || myFeedback?.comment || '');
+              setFbComment('');
+            }}
+            className="min-h-10 text-xs"
+          >
+            {myFeedback ? 'Update feedback' : 'Submit feedback'}
+          </Button>
+        </Card>
+      ) : null}
 
       {/* Cancelled banner */}
       {event.status === 'cancelled' ? (

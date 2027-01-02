@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test.describe('JUET Connect mobile 360px E2E flow', () => {
   test('renders key routes cleanly with zero horizontal overflow at 360px', async ({ page }) => {
-    for (const path of ['/', '/events', '/clubs', '/me']) {
+    for (const path of ['/', '/events', '/archive', '/clubs', '/me', '/me/saved']) {
       await page.goto(path);
       await page.waitForLoadState('networkidle');
       const overflow = await page.evaluate(
@@ -12,32 +12,18 @@ test.describe('JUET Connect mobile 360px E2E flow', () => {
     }
   });
 
-  test('onboarding → quiet hours → role request → events browse → club check', async ({ page }) => {
-    await page.goto('/onboarding');
-    await expect(page.getByRole('heading', { name: /JUET Connect/i })).toBeVisible();
-
-    // Fill local onboarding profile (no Supabase auth required in offline preview)
-    const emailInput = page.locator('input[type="email"]');
-    if (await emailInput.isVisible()) {
-      await emailInput.fill('e2e@juetguna.in');
-    }
-    const nameInput = page.getByPlaceholder(/full name|aarav/i);
-    if (await nameInput.isVisible()) {
-      await nameInput.fill('E2E Student');
-    }
-    const phoneInput = page.locator('input[type="tel"]');
-    if (await phoneInput.isVisible()) {
-      await phoneInput.fill('9876543210');
-    }
-
-    // Verify Events & Clubs navigation works smoothly from bottom nav
+  test('past events archive, bookmarks, quiet hours, and admin diagnostics work', async ({ page }) => {
+    // Past events & archive visibility on /events and /archive
     await page.goto('/events');
     await expect(page.getByRole('heading', { name: /Events/i })).toBeVisible();
+    await expect(page.getByText(/Past events & archive/i)).toBeVisible();
 
-    await page.goto('/clubs');
-    await expect(page.getByRole('heading', { name: /Clubs/i })).toBeVisible();
+    await page.goto('/archive');
+    await expect(page.getByRole('heading', { name: /Archive/i })).toBeVisible();
+    await expect(page.getByText(/Tachyon/i).first()).toBeVisible();
+    await expect(page.getByText(/Cine Sanskriti/i).first()).toBeVisible();
 
-    // Verify Alerts & Quiet Hours control renders cleanly when signed in via localStorage
+    // Sign in via localStorage to verify Saved, Quiet Hours, and Admin telemetry
     await page.evaluate(() => {
       localStorage.setItem(
         'juet-connect-v2-user',
@@ -74,12 +60,21 @@ test.describe('JUET Connect mobile 360px E2E flow', () => {
       );
     });
 
+    // Save an event bookmark and verify it shows under /me/saved
+    await page.goto('/events/evt-cine-sanskriti');
+    await page.getByRole('button', { name: /^Save$/i }).click();
+    await expect(page.getByRole('button', { name: /^Saved$/i })).toBeVisible();
+    await page.goto('/me/saved');
+    await page.getByRole('tab', { name: /Events \(1\)/i }).click();
+    await expect(page.getByText(/Cine Sanskriti/i).first()).toBeVisible();
+
+    // Quiet hours & per-club alert level on /me
     await page.goto('/me');
     await expect(page.getByText(/Alerts & Quiet hours/i)).toBeVisible();
     await page.getByRole('button', { name: 'Pinned' }).first().click();
     await expect(page.getByText(/Only pinned notices/i)).toBeVisible();
 
-    // Admin panel telemetry check (offline mode shows clean diagnostics card)
+    // Admin panel telemetry check
     await page.evaluate(() => {
       const user = JSON.parse(localStorage.getItem('juet-connect-v2-user') || '{}');
       user.isAdmin = true;

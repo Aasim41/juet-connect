@@ -863,10 +863,23 @@ export function ArchivePage() {
   const { editions, events } = useApp();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [nowMs] = useState(() => Date.now());
+  const [archiveQuery, setArchiveQuery] = useState('');
   usePageEntrance(rootRef, []);
   const archived = editions
     .filter((ed) => ed.status === 'archived')
     .sort((a, b) => b.startsOn.localeCompare(a.startsOn));
+  const archivedFestEvents = events
+    .filter((ev) => ev.editionId !== null && new Date(ev.endsAt).getTime() < nowMs)
+    .sort((a, b) => b.startsAt.localeCompare(a.startsAt));
+  const q = archiveQuery.trim().toLowerCase();
+  const filteredPastEvents = q
+    ? archivedFestEvents.filter(
+        (ev) =>
+          ev.title.toLowerCase().includes(q) ||
+          ev.hostName.toLowerCase().includes(q) ||
+          ev.venue.toLowerCase().includes(q),
+      )
+    : archivedFestEvents;
   const archivedStandalone = events
     .filter(
       (ev) =>
@@ -1035,7 +1048,44 @@ export function ArchivePage() {
         </section>
       ) : null}
 
-      {archived.length === 0 && archivedStandalone.length === 0 ? (
+      {archivedFestEvents.length > 0 ? (
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-ui text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Past fest events &amp; activities ({filteredPastEvents.length})
+            </h2>
+            <input
+              type="search"
+              value={archiveQuery}
+              onChange={(e) => setArchiveQuery(e.target.value)}
+              placeholder="Filter past events…"
+              className="min-h-9 w-full rounded-xl border border-slate-300 bg-white px-3 text-xs sm:w-56 dark:border-slate-700 dark:bg-slate-900"
+            />
+          </div>
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {filteredPastEvents.map((ev) => (
+              <Link
+                key={ev.id}
+                to={`/events/${ev.id}`}
+                className="card-interactive glass-surface block rounded-2xl border p-3.5 shadow-xs"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-sm font-bold text-slate-900 dark:text-slate-50">{ev.title}</p>
+                  <Badge tone="slate">Ended</Badge>
+                </div>
+                <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+                  {ev.hostName} • {ev.venue}
+                </p>
+                <p className="mt-1 line-clamp-2 text-[11px] text-slate-500 dark:text-slate-400">
+                  {ev.description}
+                </p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {archived.length === 0 && archivedStandalone.length === 0 && archivedFestEvents.length === 0 ? (
         <Card>
           <p className="text-base text-slate-600 dark:text-slate-400">No archived editions yet.</p>
         </Card>

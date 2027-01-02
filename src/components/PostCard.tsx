@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BarChart3, CalendarClock, CheckCheck, ChevronLeft, ChevronRight, Download, ExternalLink, Eye, FileText, Flag, Lock, MessageSquare, Pin, Send, Share2, Trash2 } from 'lucide-react';
+import { BarChart3, Bookmark, CalendarClock, CheckCheck, ChevronLeft, ChevronRight, Download, ExternalLink, Eye, FileText, Flag, Lock, MessageSquare, Pin, Send, Share2, Trash2 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../app/useApp';
 import { getHostAccent } from '../lib/categoryColors';
@@ -66,7 +66,10 @@ export function PostCard({
     readReceipts,
     markPostRead,
     votePoll,
+    isBookmarked,
+    toggleBookmark,
   } = useApp();
+  const saved = isBookmarked('post', post.id);
   const navigate = useNavigate();
   const [repliesOpen, setRepliesOpen] = useState(false);
   const [readsOpen, setReadsOpen] = useState(false);
@@ -444,6 +447,21 @@ export function PostCard({
                 <span>{postReplies.length > 0 ? postReplies.length : ''}</span>
               </button>
             ) : null}
+            <button
+              type="button"
+              onClick={() => toggleBookmark('post', post.id)}
+              aria-label={saved ? 'Remove bookmark' : 'Save notice'}
+              aria-pressed={saved}
+              className={`inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 ${
+                saved ? 'text-[#b07414] dark:text-[#e2b04b]' : 'text-slate-700 dark:text-slate-300'
+              }`}
+            >
+              <Bookmark
+                className="h-3.5 w-3.5"
+                fill={saved ? 'currentColor' : 'none'}
+                aria-hidden="true"
+              />
+            </button>
             <button
               type="button"
               onClick={handleShare}
